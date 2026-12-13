@@ -59,11 +59,11 @@ function drawPoster() {
   c.width = w * dpr; c.height = h * dpr;
   const ctx = c.getContext("2d");
   ctx.scale(dpr, dpr);
-  const pts = samplePoints(1.6);
+  const pts = samplePoints(mobile ? 0.8 : 1.2);
   const mobile = w < 900;
-  const scale = (mobile ? 2.4 : 1.15) * w / 360; // px per degree
+  const scale = (mobile ? 3.4 : 1.4) * w / 360; // px per degree
   const cx = w * (mobile ? 0.5 : 0.64) - (HOME.lon + 180) * scale;
-  const cy = h * (mobile ? 0.34 : 0.38) - (90 - HOME.lat) * scale;
+  const cy = h * (mobile ? 0.4 : 0.37) - (90 - HOME.lat) * scale;
   for (let i = 0; i < pts.length; i += 2) {
     const x = cx + (pts[i] + 180) * scale, y = cy + (90 - pts[i + 1]) * scale;
     if (x < -4 || y < -4 || x > w + 4 || y > h + 4) continue;
@@ -87,16 +87,16 @@ const VERT = /* glsl */ `
   void main() {
     vec3 p = position;
     float d = distance(p.xy, uMouse);
-    float ripple = sin(d * 16.0 - uTime * 3.2) * exp(-d * 2.6) * uHover;
+    float ripple = sin(d * 26.0 - uTime * 3.2) * exp(-d * 4.5) * uHover;
     float terrain = sin(p.x * 2.1 + uTime * 0.25) * cos(p.y * 3.3 - uTime * 0.2) + sin(p.x * 5.3 + p.y * 4.1) * 0.35;
     p.z += ripple * 0.09 + terrain * 0.2 * uLift + aRand * 0.05 * uLift;
-    vGlow = smoothstep(0.6, 0.0, d) * uHover;
+    vGlow = smoothstep(0.3, 0.0, d) * uHover;
     float h = distance(p.xy, uHome);
-    vHome = smoothstep(0.16, 0.0, h) * (0.6 + 0.4 * sin(uTime * 2.0 - h * 30.0));
-    vAlpha = 0.18 + aRand * 0.22 + vGlow * 0.6 + vHome * 0.6;
+    vHome = smoothstep(0.16, 0.0, h) * (0.35 + 0.35 * sin(uTime * 2.0 - h * 55.0));
+    vAlpha = 0.2 + aRand * 0.26 + vGlow * 0.6 + vHome * 0.5;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = uSize * uPR * (1.0 + vGlow * 0.9) / -mv.z;
+    gl_PointSize = uSize * uPR * (1.0 + vGlow * 0.7) / -mv.z;
   }`;
 const FRAG = /* glsl */ `
   uniform vec3 uBone, uSignal;
@@ -119,8 +119,9 @@ function startGL() {
   const group = new THREE.Group();
   scene.add(group);
 
-  // land points
-  const raw = samplePoints(1.5);
+  // land points: finer grid on phones, where the map is zoomed in
+  const small = host.clientWidth < 900;
+  const raw = samplePoints(small ? 0.8 : 0.7);
   const n = raw.length / 2;
   const pos = new Float32Array(n * 3), rnd = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -134,7 +135,7 @@ function startGL() {
   const [hx, hy] = toXY(HOME.lon, HOME.lat);
   const uniforms = {
     uTime: { value: 0 }, uHover: { value: 0.4 }, uLift: { value: 0 },
-    uSize: { value: 9.5 }, uPR: { value: 1 },
+    uSize: { value: 8 }, uPR: { value: 1 },
     uMouse: { value: new THREE.Vector2(hx, hy) }, uHome: { value: new THREE.Vector2(hx, hy) },
     uBone: { value: new THREE.Color("#edece6") }, uSignal: { value: new THREE.Color("#ff5a1f") },
   };
@@ -150,6 +151,26 @@ function startGL() {
   const lineGeo = new THREE.BufferGeometry().setFromPoints(pathPts);
   const lineMat = new THREE.LineBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.9 });
   group.add(new THREE.Line(lineGeo, lineMat));
+
+  // city markers: two past stops, and Bengaluru pulsing as "now"
+  const cityPos = new Float32Array(CITIES.length * 3), cityNow = new Float32Array(CITIES.length);
+  CITIES.forEach((c, i) => { const [x, y] = toXY(c.lon, c.lat); cityPos.set([x, y, 0.01], i * 3); cityNow[i] = i === CITIES.length - 1 ? 1 : 0; });
+  const cityGeo = new THREE.BufferGeometry();
+  cityGeo.setAttribute("position", new THREE.BufferAttribute(cityPos, 3));
+  cityGeo.setAttribute("aNow", new THREE.BufferAttribute(cityNow, 1));
+  const cityMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: uniforms.uTime, uSize: uniforms.uSize, uPR: uniforms.uPR, uSignal: uniforms.uSignal },
+    vertexShader: `uniform float uTime, uSize, uPR; attribute float aNow; varying float vNow;
+      void main(){ vNow = aNow; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = uSize * uPR * (aNow > 0.5 ? 9.0 : 3.2) / -mv.z; }`,
+    fragmentShader: `uniform float uTime; uniform vec3 uSignal; varying float vNow;
+      void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;
+        float core = smoothstep(vNow > 0.5 ? 0.3 : 1.0, vNow > 0.5 ? 0.2 : 0.7, d);
+        float ring = vNow * smoothstep(0.08, 0.0, abs(d - fract(uTime * 0.6))) * (1.0 - fract(uTime * 0.6));
+        gl_FragColor = vec4(uSignal, max(core, ring)); }`,
+    transparent: true, depthWrite: false,
+  });
+  group.add(new THREE.Points(cityGeo, cityMat));
 
   // pointer → plane coords in the group's local space
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -183,12 +204,14 @@ function startGL() {
     mobile = w < 900;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(w, h, false);
-    uniforms.uPR.value = renderer.getPixelRatio() * (h / 900);
+    uniforms.uPR.value = renderer.getPixelRatio();
     camera.aspect = w / h;
-    camera.position.z = mobile ? 2.1 : 4;
+    // zoom so the subcontinent reads clearly; dot size stays ~2.4 css px
+    camera.position.z = mobile ? 1.6 : 2.2;
+    uniforms.uSize.value = (mobile ? 2.4 : 2.6) * camera.position.z;
     camera.updateProjectionMatrix();
     const visH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), visW = visH * camera.aspect;
-    group.userData.base = { x: (mobile ? 0 : 0.14) * visW - hx, y: (mobile ? 0.17 : 0.12) * visH - hy };
+    group.userData.base = { x: (mobile ? 0.06 : 0.16) * visW - hx, y: (mobile ? 0.13 : 0.06) * visH - hy };
   }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
@@ -244,7 +267,7 @@ function startGL() {
     hero.removeEventListener("pointerleave", onLeave);
     window.removeEventListener("blur", onLeave);
     if (st) st.kill();
-    geo.dispose(); mat.dispose(); lineGeo.dispose(); lineMat.dispose();
+    geo.dispose(); mat.dispose(); lineGeo.dispose(); lineMat.dispose(); cityGeo.dispose(); cityMat.dispose();
     renderer.dispose();
     renderer.domElement.remove();
     host.classList.remove("is-live");

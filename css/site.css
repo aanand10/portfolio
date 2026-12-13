@@ -365,7 +365,9 @@ button { font: inherit; color: inherit; }
   .nav__menu { display: flex; }
   .nav__clock { margin-left: auto; }
   .hide-sm { display: none; }
-  .hero { padding-top: 96px; }
+  .hero { padding-top: 96px; min-height: max(92svh, 620px); }
+  .hero__field::after { height: 38%; }
+  .eyebrow { font-size: 11px; }
   .hero__ctas { width: 100%; }
   .hero__ctas .btn { flex: 1 1 100%; }
   .section__head, .about, .earlier { grid-template-columns: 1fr; }
