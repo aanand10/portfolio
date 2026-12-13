@@ -80,7 +80,7 @@ function drawPoster() {
 
 /* ---------- WebGL field ---------- */
 const VERT = /* glsl */ `
-  uniform float uTime, uHover, uLift, uSize, uPR, uHit;
+  uniform float uTime, uHover, uLift, uSize, uPR, uHit, uDim;
   uniform vec2 uMouse, uHome;
   attribute float aRand;
   varying float vGlow, vAlpha, vHome;
@@ -93,7 +93,7 @@ const VERT = /* glsl */ `
     vGlow = smoothstep(0.3, 0.0, d) * uHover;
     float h = distance(p.xy, uHome);
     vHome = smoothstep(0.16 + uHit * 0.12, 0.0, h) * (0.35 + 0.35 * sin(uTime * 2.0 - h * 55.0) + uHit * 0.9);
-    vAlpha = 0.2 + aRand * 0.26 + vGlow * 0.6 + vHome * 0.5;
+    vAlpha = (0.2 + aRand * 0.26) * uDim + vGlow * 0.6 + vHome * 0.5;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = uSize * uPR * (1.0 + vGlow * 0.7) / -mv.z;
@@ -134,7 +134,7 @@ function startGL() {
   geo.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1));
   const [hx, hy] = toXY(HOME.lon, HOME.lat);
   const uniforms = {
-    uTime: { value: 0 }, uHover: { value: 0.4 }, uLift: { value: 0 }, uHit: { value: 0 },
+    uTime: { value: 0 }, uHover: { value: 0.4 }, uLift: { value: 0 }, uHit: { value: 0 }, uDim: { value: 1 },
     uSize: { value: 8 }, uPR: { value: 1 },
     uMouse: { value: new THREE.Vector2(hx, hy) }, uHome: { value: new THREE.Vector2(hx, hy) },
     uBone: { value: new THREE.Color("#edece6") }, uSignal: { value: new THREE.Color("#ff5a1f") },
@@ -206,15 +206,34 @@ function startGL() {
     renderer.setSize(w, h, false);
     uniforms.uPR.value = renderer.getPixelRatio();
     camera.aspect = w / h;
-    // zoom so the subcontinent reads clearly; dot size stays ~2.4 css px
-    camera.position.z = mobile ? 1.6 : 2.2;
-    uniforms.uSize.value = (mobile ? 2.4 : 2.6) * camera.position.z;
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    if (mobile) {
+      // Phones: fit India into the empty band between the top bar and the copy,
+      // leaving a reserved slot for one payment card just above the copy.
+      const content = hero.querySelector(".hero__content");
+      const ct = content ? content.offsetTop : h * 0.55;
+      const top = 96, bottom = ct - 64;
+      dock = { top: ct - 58, ok: bottom - top > 150 };
+      const free = Math.max(120, bottom - top);
+      const want = (0.5 * h) / (free * 0.9); // ~0.5 world units of India fill the band
+      camera.position.z = Math.min(2.2, Math.max(1.1, want / (2 * tanH)));
+      const visH = 2 * camera.position.z * tanH;
+      const frac = (top + free / 2) / h;
+      group.userData.base = { x: 0.02 * visH * camera.aspect - hx, y: (0.5 - frac) * visH - hy + 0.04 };
+      uniforms.uDim.value = 0.7;
+    } else {
+      camera.position.z = 2.2;
+      const visH = 2 * camera.position.z * tanH, visW = visH * camera.aspect;
+      group.userData.base = { x: 0.16 * visW - hx, y: 0.06 * visH - hy };
+      uniforms.uDim.value = 1;
+    }
+    uniforms.uSize.value = (mobile ? 2.2 : 2.6) * camera.position.z;
     camera.updateProjectionMatrix();
-    const visH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), visW = visH * camera.aspect;
-    group.userData.base = { x: (mobile ? 0.06 : 0.16) * visW - hx, y: (mobile ? 0.13 : 0.06) * visH - hy };
   }
+  let dock = { top: 0, ok: false };
   const ro = new ResizeObserver(resize);
   ro.observe(host);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   resize();
 
   // scroll progress (tilt into terrain)
@@ -289,15 +308,20 @@ function startGL() {
   const layer = document.createElement("div");
   layer.className = "pay-layer";
   host.appendChild(layer);
-  let payClock = 0, nextAt = 0.8, payIdx = 0, slot = 0;
+  let payClock = 0, nextAt = 0.8, payIdx = 0, lastDock = null;
   const proj = new THREE.Vector3();
 
   function placeChip(chip, arc) {
     const w = host.clientWidth, h = host.clientHeight;
     if (mobile) {
       chip.classList.add("pay-chip--dock");
-      chip.style.left = "16px";
-      chip.style.top = (140 + (slot++ % 3) * 52) + "px";
+      chip.style.left = "var(--pad)";
+      chip.style.top = dock.top + "px";
+      if (lastDock && lastDock !== chip && lastDock.isConnected) {
+        const old = lastDock; old.classList.add("is-out"); setTimeout(() => old.remove(), 300);
+        chip.style.transitionDelay = "0.22s";
+      }
+      lastDock = chip;
       return;
     }
     proj.copy(arc.a).applyMatrix4(group.matrixWorld).project(camera);
@@ -310,6 +334,7 @@ function startGL() {
 
   function launch(arc) {
     arc.start = payClock; arc.live = true; arc.landed = false; arc.line.visible = true;
+    if (mobile && !dock.ok) { arc.chip = null; return; }
     const chip = document.createElement("div");
     chip.className = "pay-chip";
     chip.innerHTML = '<img src="https://api.iconify.design/logos/' + arc.p.m + '.svg" alt="" width="40" height="18">' +

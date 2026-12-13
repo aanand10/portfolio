@@ -154,12 +154,12 @@ button { font: inherit; color: inherit; }
 }
 .hero__field.is-live .hero__poster { opacity: 0; }
 .hero__field::after {
-  content: ""; position: absolute; inset: auto 0 0 0; height: 45%;
+  content: ""; position: absolute; inset: auto 0 0 0; height: 45%; z-index: 1;
   background: linear-gradient(to bottom, rgba(11, 11, 10, 0), var(--ink));
   pointer-events: none;
 }
 /* simulated payment chips over the map */
-.pay-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 0.3s; }
+.pay-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.3s; }
 .pay-chip {
   position: absolute; display: flex; align-items: center; gap: 10px; white-space: nowrap;
   padding: 7px 12px 7px 7px; border-radius: 12px; font-size: 13px; color: var(--bone);
@@ -170,8 +170,12 @@ button { font: inherit; color: inherit; }
   transition: opacity 0.45s, transform 0.6s var(--ease-out), border-color 0.3s;
 }
 .pay-chip.is-on { opacity: 1; transform: translate(-50%, calc(-100% - 14px)) scale(1); }
-.pay-chip--dock, .pay-chip--dock.is-on { transform: translateX(-8px); }
+.pay-chip--dock { transform: translateY(8px); padding: 6px 12px 6px 6px; font-size: 13px; }
 .pay-chip--dock.is-on { transform: none; }
+.pay-chip--dock.is-out { opacity: 0 !important; transform: translateY(-8px) !important; transition-duration: 0.22s; transition-delay: 0s !important; }
+.pay-chip--dock .pay-st { display: none; }
+.pay-chip--dock.is-done .pay-st { display: inline; }
+.pay-chip--dock img { height: 22px; width: 36px; }
 .pay-chip img { height: 24px; width: 40px; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px 5px; }
 .pay-amt { font-weight: 600; letter-spacing: -0.01em; }
 .pay-cur, .pay-st { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -386,8 +390,9 @@ button { font: inherit; color: inherit; }
   .nav__menu { display: flex; }
   .nav__clock { margin-left: auto; }
   .hide-sm { display: none; }
-  .hero { padding-top: 96px; min-height: max(92svh, 620px); }
-  .hero__field::after { height: 38%; }
+  .hero { padding-top: 330px; min-height: 92svh; }
+  .hero__field::after { height: 58%; background: linear-gradient(to bottom, rgba(11, 11, 10, 0), var(--ink) 55%); }
+  .hero__meta { top: 84px; font-size: 10px; }
   .eyebrow { font-size: 11px; }
   .hero__ctas { width: 100%; }
   .hero__ctas .btn { flex: 1 1 100%; }
