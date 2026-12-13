@@ -330,21 +330,18 @@ const siteData = {
         title: "MovieBox",
         description:
           "Converted a template design using HTML, CSS, JavaScript, React.js, TailwindCSS and hosted using Vercel.",
-        image: "https://source.unsplash.com/random/600x400/?website,dashboard",
         link: "https://bosleo.vercel.app/",
       },
       {
         title: "Digital Menu Card",
         description:
           "Converted traditional menu card to a digital menu card using React, HTML, CSS, JS, GitHub and Firebase.",
-        image: "https://source.unsplash.com/random/600x400/?restaurant,menu",
         link: "https://eatsy10.web.app/rainbow",
       },
       {
         title: "Landing Page & Pre-register Website",
         description:
           "Worked on landing page and form pages with fully responsive website using HTML5, CSS3, JavaScript, GitHub.",
-        image: "https://source.unsplash.com/random/600x400/?landing,webpage",
         link: "https://sort-ed.in/",
       },
     ],
@@ -429,6 +426,25 @@ const siteData = {
         link: "https://github.com/aanand10",
       },
     ],
+    cta: {
+      heading: "Let's build something worth shipping.",
+      text: "I'm open to frontend and React engineering roles, and always happy to talk shop about UI performance, design systems, or geospatial data on the web.",
+      buttons: [
+        {
+          text: "Email Me",
+          icon: "fas fa-envelope",
+          url: "mailto:Anandsuryawanshi66@gmail.com",
+          class: "contact-btn",
+        },
+        {
+          text: "Connect on LinkedIn",
+          icon: "fab fa-linkedin",
+          url: "https://www.linkedin.com/in/anand-suryawanshi-532a87155/",
+          class: "resume-btn",
+          target: "_blank",
+        },
+      ],
+    },
     form: {
       fields: [
         { id: "name", label: "Name", type: "text", placeholder: "Your Name" },

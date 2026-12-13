@@ -44,14 +44,16 @@ function renderHero(data) {
   return `
     <div class="hero-content">
       <span class="hero-subtitle">${subtitle}</span>
-      <h1>${title}</h1>
+      <h1 class="hero-title">${title}</h1>
       <p class="hero-description">${description}</p>
       <div class="hero-buttons">
         ${buttons
           .map(
             (btn) => `
           <a href="${btn.url}" class="${btn.class}" ${
-              btn.target ? `target="${btn.target}"` : ""
+              btn.target
+              ? `target="${btn.target}" rel="noopener noreferrer"`
+              : ""
             }>
             <i class="${btn.icon}"></i> ${btn.text}
           </a>
@@ -130,7 +132,7 @@ function renderJourney(data) {
 
 // Experience component
 function renderExperience(data) {
-  const { subtitle, title, description, jobs, companyLogo, companyName } = data;
+  const { subtitle, title, description, jobs } = data;
 
   return `
     <div class="section-header">
@@ -176,9 +178,9 @@ function renderExperience(data) {
                         (img, index) => `
                       <div class="achievement-card" style="--index: ${index}">
                         <div class="achievement-image-wrapper">
-                          <img src="${img}" alt="Achievement Award ${
+                          <img src="${img}" alt="${job.company} achievement award ${
                           index + 1
-                        }" alt="Achievement Award" loading="lazy" decoding="async" />
+                        }" loading="lazy" decoding="async" />
                         </div>
                       </div>
                     `
@@ -242,7 +244,7 @@ function renderInternships(data) {
             <span class="internship-title"><strong>${item.company}</strong> — <span>${item.title}</span></span>
           </div>
           <div class="internship-desc">${item.description}</div>
-         <!-- <a href="${item.certificate.url}" class="internship-certificate" target="_blank">${item.certificate.text}</a> -->
+         <!-- <a href="${item.certificate.url}" class="internship-certificate" target="_blank" rel="noopener noreferrer">${item.certificate.text}</a> -->
         </div>
       `
         )
@@ -294,23 +296,23 @@ function renderProjects(data) {
     <div class="projects-grid">
       ${items
         .map(
-          (project) => `
-        <div class="project-card">
-         
+          (project, index) => `
+        <a class="project-card" href="${project.link}" target="_blank" rel="noopener noreferrer">
+          <span class="project-index" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
           <div class="project-content">
             <h3>${project.title}</h3>
             <p>${project.description}</p>
-            <div class="project-links">
-              <a href="${project.link}" class="project-link" target="_blank">View Project</a>
-            </div>
           </div>
-        </div>
+          <span class="project-link">
+            View Project <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </span>
+        </a>
       `
         )
         .join("")}
     </div>
     <div class="more-projects">
-      <a href="${moreProjectsLink}" target="_blank" class="more-projects-btn">
+      <a href="${moreProjectsLink}" target="_blank" rel="noopener noreferrer" class="more-projects-btn">
         View More Projects <i class="fas fa-arrow-right"></i>
       </a>
     </div>
@@ -340,7 +342,7 @@ function renderBlogs(data) {
             </div>
             <h3>${blog.title}</h3>
             <p>${blog.description}</p>
-            <a href="${blog.link}" target="_blank" class="blog-link">Read on ${
+            <a href="${blog.link}" target="_blank" rel="noopener noreferrer" class="blog-link">Read on ${
             blog.platform
           } <i class="fas fa-external-link-alt"></i></a>
           </div>
@@ -354,7 +356,7 @@ function renderBlogs(data) {
 
 // Contact component
 function renderContact(data) {
-  const { subtitle, title, description, info, form } = data;
+  const { subtitle, title, description, info, cta } = data;
 
   return `
     <div class="section-header">
@@ -374,7 +376,9 @@ function renderContact(data) {
               ${
                 item.isLink
                   ? `<a href="${item.link}" ${
-                      item.link.startsWith("http") ? 'target="_blank"' : ""
+                      item.link.startsWith("http")
+                        ? 'target="_blank" rel="noopener noreferrer"'
+                        : ""
                     }>${item.value}</a>`
                   : `<p>${item.value}</p>`
               }
@@ -384,7 +388,29 @@ function renderContact(data) {
           )
           .join("")}
       </div>
-     
+      ${
+        cta
+          ? `
+        <div class="contact-cta">
+          <h3>${cta.heading}</h3>
+          <p>${cta.text}</p>
+          <div class="contact-cta-actions">
+            ${cta.buttons
+              .map(
+                (btn) => `
+              <a href="${btn.url}" class="${btn.class}"${
+                  btn.target
+                    ? ` target="${btn.target}" rel="noopener noreferrer"`
+                    : ""
+                }>
+                <i class="${btn.icon}" aria-hidden="true"></i> ${btn.text}
+              </a>`
+              )
+              .join("")}
+          </div>
+        </div>`
+          : ""
+      }
     </div>
   `;
 }
@@ -392,7 +418,6 @@ function renderContact(data) {
 // Footer component
 function renderFooter(data) {
   const { logo, copyright } = data;
-  const navLinks = siteData.navigation.links;
 
   return `
     <div class="footer-content">
@@ -403,7 +428,7 @@ function renderFooter(data) {
         ${siteData.navigation.social
           .map(
             (item) => `
-          <a href="${item.url}" target="_blank" aria-label="${item.platform}"><i class="${item.icon}"></i></a>
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="${item.platform}"><i class="${item.icon}" aria-hidden="true"></i></a>
         `
           )
           .join("")}

@@ -7,15 +7,15 @@ document.addEventListener("DOMContentLoaded", function () {
     window.PortfolioGlobe.initPortfolioGlobes(siteData);
   }
 
-  // Initialize AOS (Animate on Scroll)
-  AOS.init({
-    duration: 800,
-    once: true,
-  });
-
   // Add event listeners
   addEventListeners();
+
+  // Reveal sections as they scroll into view
+  initSectionReveals();
 });
+
+// Viewers who ask for less motion get final states, never shortened animations
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Initialize all components with data from siteData object
 function initComponents() {
@@ -65,6 +65,12 @@ function initComponents() {
 
   // Footer
   document.getElementById("footer").innerHTML = renderFooter(siteData.footer);
+
+  // Give each section's heading the id its aria-labelledby points at
+  document.querySelectorAll(".section").forEach((section) => {
+    const heading = section.querySelector(".section-title");
+    if (heading) heading.id = section.id + "-title";
+  });
 }
 
 // Add all event listeners for interactive elements
@@ -91,65 +97,16 @@ function addEventListeners() {
 
         window.scrollTo({
           top: offsetPosition,
-          behavior: "smooth",
+          behavior: reducedMotion.matches ? "auto" : "smooth",
         });
+
+        // Anchor links move the viewport but not focus — move it explicitly so
+        // keyboard and screen-reader users land where sighted users do.
+        targetElement.setAttribute("tabindex", "-1");
+        targetElement.focus({ preventScroll: true });
       }
     });
   });
-
-  // Form validation
-  const contactForm = document.getElementById("contact-form");
-
-  if (contactForm) {
-    contactForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-
-      const nameInput = document.getElementById("name");
-      const emailInput = document.getElementById("email");
-      const messageInput = document.getElementById("message");
-      let isValid = true;
-
-      // Simple validation
-      if (!nameInput.value.trim()) {
-        showError(nameInput, "Name is required");
-        isValid = false;
-      } else {
-        removeError(nameInput);
-      }
-
-      if (!emailInput.value.trim()) {
-        showError(emailInput, "Email is required");
-        isValid = false;
-      } else if (!isValidEmail(emailInput.value)) {
-        showError(emailInput, "Please enter a valid email");
-        isValid = false;
-      } else {
-        removeError(emailInput);
-      }
-
-      if (!messageInput.value.trim()) {
-        showError(messageInput, "Message is required");
-        isValid = false;
-      } else {
-        removeError(messageInput);
-      }
-
-      if (isValid) {
-        // Send form data (in a real app, this would be an API call)
-        // For now, just show a success message
-        contactForm.reset();
-
-        const successMessage = document.createElement("div");
-        successMessage.classList.add("success-message");
-        successMessage.textContent = "Message sent successfully!";
-        contactForm.appendChild(successMessage);
-
-        setTimeout(() => {
-          successMessage.remove();
-        }, 3000);
-      }
-    });
-  }
 
   // Animate geometric elements
   const geometricElements = document.querySelectorAll(".geometric-element");
@@ -157,61 +114,59 @@ function addEventListeners() {
     element.style.animationDelay = Math.random() * 2 + "s";
   });
 
-  // Intersection Observer for section animations
-  const sections = document.querySelectorAll(".section");
-
-  const sectionObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("section-visible");
-          highlightNavLink(entry.target.id);
-        }
-      });
-    },
-    { threshold: 0.2 }
-  );
-
-  sections.forEach((section) => {
-    sectionObserver.observe(section);
-    section.classList.add("section-hidden");
-  });
-
   // Window resize handling for responsive layout
   window.addEventListener("resize", handleResize);
   handleResize(); // Call once on init
 }
 
-// Helper functions
-function showError(input, message) {
-  const formGroup = input.parentElement;
-  const errorElement =
-    formGroup.querySelector(".error-message") || document.createElement("div");
+// Sections start hidden only when JS is present (see the `.js` guard in the
+// stylesheet), so a failure here can never leave the page blank.
+function initSectionReveals() {
+  const sections = document.querySelectorAll(".section");
 
-  errorElement.classList.add("error-message");
-  errorElement.textContent = message;
+  const revealAll = () =>
+    sections.forEach((section) => section.classList.add("section-visible"));
 
-  if (!formGroup.querySelector(".error-message")) {
-    formGroup.appendChild(errorElement);
+  if (reducedMotion.matches || !("IntersectionObserver" in window)) {
+    revealAll();
+    return;
   }
 
-  input.classList.add("error");
-}
+  const sectionObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("section-visible");
+        // One-shot reveal: stop watching once a section has played
+        observer.unobserve(entry.target);
+      });
+    },
+    // A small bottom inset means a section commits as it enters, and sections
+    // taller than the viewport still trigger (a ratio threshold would not).
+    { rootMargin: "0px 0px -12% 0px" }
+  );
 
-function removeError(input) {
-  const formGroup = input.parentElement;
-  const errorElement = formGroup.querySelector(".error-message");
+  sections.forEach((section) => sectionObserver.observe(section));
 
-  if (errorElement) {
-    errorElement.remove();
-  }
+  // If the preference flips mid-session, drop straight to final states
+  reducedMotion.addEventListener("change", (event) => {
+    if (event.matches) {
+      sectionObserver.disconnect();
+      revealAll();
+    }
+  });
 
-  input.classList.remove("error");
-}
+  // Track the section currently in view for the nav's active state
+  const navObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) highlightNavLink(entry.target.id);
+      });
+    },
+    { rootMargin: "-45% 0px -45% 0px" }
+  );
 
-function isValidEmail(email) {
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailPattern.test(email);
+  sections.forEach((section) => navObserver.observe(section));
 }
 
 function highlightNavLink(sectionId) {
@@ -222,8 +177,10 @@ function highlightNavLink(sectionId) {
 
     if (linkHref === sectionId) {
       link.classList.add("active");
+      link.setAttribute("aria-current", "true");
     } else {
       link.classList.remove("active");
+      link.removeAttribute("aria-current");
     }
   });
 }
@@ -233,22 +190,9 @@ function handleResize() {
   const isMobile = window.innerWidth < 768;
   const isTablet = window.innerWidth >= 768 && window.innerWidth < 1024;
 
-  // Add mobile-specific classes
+  // Add mobile-specific classes — grid columns themselves are handled by the
+  // stylesheet's media queries, so nothing here writes inline styles that
+  // would have to be unwound on the way back up to desktop.
   document.body.classList.toggle("is-mobile", isMobile);
   document.body.classList.toggle("is-tablet", isTablet);
-
-  // Additional mobile optimizations can be added here
-  if (isMobile) {
-    // Skills grid adjustments
-    const skillsGrid = document.querySelector(".skills-grid");
-    if (skillsGrid) {
-      skillsGrid.style.gridTemplateColumns = "1fr";
-    }
-
-    // Project grid adjustments
-    const projectsGrid = document.querySelector(".projects-grid");
-    if (projectsGrid) {
-      projectsGrid.style.gridTemplateColumns = "1fr";
-    }
-  }
 }

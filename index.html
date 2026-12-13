@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 
 <head>
   <!-- ===== meta info ===== -->
@@ -10,12 +10,35 @@
   <title>Anand Suryawanshi : Frontend Engineer</title>
   <!-- ====== meta section ====== -->
   <meta name="description"
-    content="I'm Anand Suryawanshi, a top-notch frontend engineer and computer engineer specializing in modern web technologies.">
+    content="I'm Anand Suryawanshi, a frontend engineer at Razorpay building scalable, performant web products with React, TypeScript and geospatial tooling.">
+  <meta name="author" content="Anand Suryawanshi">
   <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://www.anandsuryawanshi.in/">
+
+  <!-- ====== social sharing ====== -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Anand Suryawanshi">
+  <meta property="og:url" content="https://www.anandsuryawanshi.in/">
+  <meta property="og:title" content="Anand Suryawanshi : Frontend Engineer">
+  <meta property="og:description"
+    content="Frontend engineer at Razorpay building scalable, performant web products with React, TypeScript and geospatial tooling.">
+  <meta property="og:image" content="https://www.anandsuryawanshi.in/images/square-profile-pic.jpg">
+  <meta property="og:image:alt" content="Portrait of Anand Suryawanshi">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Anand Suryawanshi : Frontend Engineer">
+  <meta name="twitter:description"
+    content="Frontend engineer at Razorpay building scalable, performant web products with React, TypeScript and geospatial tooling.">
+  <meta name="twitter:image" content="https://www.anandsuryawanshi.in/images/square-profile-pic.jpg">
+
+  <!-- Flip the no-JS default before first paint so reveal animations only
+       hide content when JavaScript is actually there to bring it back. -->
+  <script>document.documentElement.classList.replace("no-js", "js");</script>
+
   <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="shortcut icon" href="images/letter-a.png" type="image/x-icon">
-  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-RFB7EYPZV0"></script>
   <script>
@@ -35,6 +58,25 @@
 </head>
 
 <body>
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <noscript>
+    <div class="noscript-fallback">
+      <p class="noscript-eyebrow">Frontend Engineer</p>
+      <h1>Anand Suryawanshi</h1>
+      <p>
+        This site renders its content with JavaScript, which is currently turned off.
+        The essentials are below.
+      </p>
+      <ul>
+        <li><a href="mailto:Anandsuryawanshi66@gmail.com">Anandsuryawanshi66@gmail.com</a></li>
+        <li><a href="https://www.linkedin.com/in/anand-suryawanshi-532a87155/">LinkedIn</a></li>
+        <li><a href="https://github.com/aanand10">GitHub</a></li>
+        <li><a href="pdf/Anand-Suryawanshi_frontend_developer_react_cesium.pdf">Download résumé (PDF)</a></li>
+      </ul>
+    </div>
+  </noscript>
+
   <!-- Geometric Background Elements -->
   <div class="geometric-element circle"></div>
   <div class="geometric-element square"></div>
@@ -43,35 +85,35 @@
 
   <div class="page-container">
     <!-- Navigation component -->
-    <nav id="navigation" class="navigation"></nav>
+    <nav id="navigation" class="navigation" aria-label="Primary"></nav>
 
-    <main class="main-content">
+    <main class="main-content" id="main">
       <!-- Hero component -->
-      <section id="hero" class="hero"></section>
+      <section id="hero" class="hero" aria-label="Introduction"></section>
 
       <!-- About component -->
-      <section id="about" class="section" data-aos="fade-up"></section>
+      <section id="about" class="section" aria-labelledby="about-title"></section>
 
       <!-- Journey (globe) component -->
-      <section id="journey" class="section" data-aos="fade-up"></section>
+      <section id="journey" class="section" aria-labelledby="journey-title"></section>
 
       <!-- Experience component -->
-      <section id="experience" class="section" data-aos="fade-up"></section>
+      <section id="experience" class="section" aria-labelledby="experience-title"></section>
 
       <!-- Internships component -->
-      <section id="internships" class="section" data-aos="fade-up"></section>
+      <section id="internships" class="section" aria-labelledby="internships-title"></section>
 
       <!-- Skills component -->
-      <section id="skills" class="section" data-aos="fade-up"></section>
+      <section id="skills" class="section" aria-labelledby="skills-title"></section>
 
       <!-- Blog component -->
-      <section id="blogs" class="section" data-aos="fade-up"></section>
+      <section id="blogs" class="section" aria-labelledby="blogs-title"></section>
 
       <!-- Projects component -->
-      <section id="projects" class="section" data-aos="fade-up"></section>
+      <section id="projects" class="section" aria-labelledby="projects-title"></section>
 
       <!-- Contact component -->
-      <section id="contact" class="section" data-aos="fade-up"></section>
+      <section id="contact" class="section" aria-labelledby="contact-title"></section>
 
       <!-- Footer component -->
       <footer id="footer" class="footer"></footer>
@@ -79,7 +121,6 @@
   </div>
 
   <!-- Scripts -->
-  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="data/site-data.js"></script>
   <script src="data/world-land.js"></script>
