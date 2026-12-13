@@ -1,0 +1,267 @@
+/* Hero dot-map: real Natural Earth coastlines (data/world-land.js) sampled into
+   a flat point field. Pointer sends ripples through it; scrolling tilts it into
+   terrain. One job only — it sits under the hero copy and never blocks it.
+   Reduced motion or no WebGL → a static 2D dot map instead. */
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const host = document.querySelector("[data-field]");
+const RINGS = window.WORLD_LAND_RINGS;
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const CITIES = [
+  { lat: 19.9975, lon: 73.7898 }, // Nashik
+  { lat: 19.077, lon: 72.9986 },  // Navi Mumbai
+  { lat: 12.9352, lon: 77.6146 }, // Bengaluru (now)
+];
+const HOME = CITIES[2];
+const MAP_W = 6, MAP_H = 3; // world units for 360° × 180°
+
+function landMask(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.beginPath();
+  for (const ring of RINGS) {
+    ring.forEach(([lon, lat], i) => {
+      const x = ((lon + 180) / 360) * w, y = ((90 - lat) / 180) * h;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.closePath();
+  }
+  ctx.fillStyle = "#fff";
+  ctx.fill("evenodd");
+  const d = ctx.getImageData(0, 0, w, h).data;
+  return (lat, lon) => {
+    const x = Math.min(w - 1, Math.floor(((lon + 180) / 360) * w));
+    const y = Math.min(h - 1, Math.floor(((90 - lat) / 180) * h));
+    return d[(y * w + x) * 4 + 3] > 128;
+  };
+}
+
+function samplePoints(step) {
+  const isLand = landMask(1440, 720);
+  const out = [];
+  for (let lat = 80; lat >= -56; lat -= step) {
+    for (let lon = -180; lon < 180; lon += step) {
+      if (isLand(lat, lon)) out.push(lon, lat);
+    }
+  }
+  return out;
+}
+
+const toXY = (lon, lat) => [(lon / 180) * (MAP_W / 2), (lat / 90) * (MAP_H / 2)];
+
+/* ---------- static fallback (reduced motion / no WebGL) ---------- */
+function drawPoster() {
+  const c = document.createElement("canvas");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = host.clientWidth, h = host.clientHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const ctx = c.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const pts = samplePoints(1.6);
+  const mobile = w < 900;
+  const scale = (mobile ? 2.4 : 1.15) * w / 360; // px per degree
+  const cx = w * (mobile ? 0.5 : 0.64) - (HOME.lon + 180) * scale;
+  const cy = h * (mobile ? 0.34 : 0.38) - (90 - HOME.lat) * scale;
+  for (let i = 0; i < pts.length; i += 2) {
+    const x = cx + (pts[i] + 180) * scale, y = cy + (90 - pts[i + 1]) * scale;
+    if (x < -4 || y < -4 || x > w + 4 || y > h + 4) continue;
+    const d = Math.hypot(pts[i] - HOME.lon, pts[i + 1] - HOME.lat);
+    const g = Math.exp(-d / 9) * (0.5 + 0.5 * Math.cos(d * 0.55));
+    ctx.fillStyle = g > 0.5 || d < 3 ? "#ff5a1f" : "#edece6";
+    ctx.globalAlpha = Math.min(1, 0.16 + g * 0.75);
+    ctx.beginPath(); ctx.arc(x, y, 1.3, 0, Math.PI * 2); ctx.fill();
+  }
+  c.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+  host.appendChild(c);
+  host.classList.add("is-live");
+}
+
+/* ---------- WebGL field ---------- */
+const VERT = /* glsl */ `
+  uniform float uTime, uHover, uLift, uSize, uPR;
+  uniform vec2 uMouse, uHome;
+  attribute float aRand;
+  varying float vGlow, vAlpha, vHome;
+  void main() {
+    vec3 p = position;
+    float d = distance(p.xy, uMouse);
+    float ripple = sin(d * 16.0 - uTime * 3.2) * exp(-d * 2.6) * uHover;
+    float terrain = sin(p.x * 2.1 + uTime * 0.25) * cos(p.y * 3.3 - uTime * 0.2) + sin(p.x * 5.3 + p.y * 4.1) * 0.35;
+    p.z += ripple * 0.09 + terrain * 0.2 * uLift + aRand * 0.05 * uLift;
+    vGlow = smoothstep(0.6, 0.0, d) * uHover;
+    float h = distance(p.xy, uHome);
+    vHome = smoothstep(0.16, 0.0, h) * (0.6 + 0.4 * sin(uTime * 2.0 - h * 30.0));
+    vAlpha = 0.18 + aRand * 0.22 + vGlow * 0.6 + vHome * 0.6;
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = uSize * uPR * (1.0 + vGlow * 0.9) / -mv.z;
+  }`;
+const FRAG = /* glsl */ `
+  uniform vec3 uBone, uSignal;
+  varying float vGlow, vAlpha, vHome;
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    if (dot(c, c) > 0.25) discard;
+    vec3 col = mix(uBone, uSignal, clamp(vGlow * 1.4 + vHome, 0.0, 1.0));
+    gl_FragColor = vec4(col, clamp(vAlpha, 0.0, 1.0));
+  }`;
+
+function startGL() {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "low-power" });
+  renderer.setClearColor(0x000000, 0);
+  host.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  camera.position.set(0, 0, 4);
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // land points
+  const raw = samplePoints(1.5);
+  const n = raw.length / 2;
+  const pos = new Float32Array(n * 3), rnd = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const [x, y] = toXY(raw[i * 2], raw[i * 2 + 1]);
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = 0;
+    rnd[i] = Math.random();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1));
+  const [hx, hy] = toXY(HOME.lon, HOME.lat);
+  const uniforms = {
+    uTime: { value: 0 }, uHover: { value: 0.4 }, uLift: { value: 0 },
+    uSize: { value: 9.5 }, uPR: { value: 1 },
+    uMouse: { value: new THREE.Vector2(hx, hy) }, uHome: { value: new THREE.Vector2(hx, hy) },
+    uBone: { value: new THREE.Color("#edece6") }, uSignal: { value: new THREE.Color("#ff5a1f") },
+  };
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: false });
+  group.add(new THREE.Points(geo, mat));
+
+  // journey path: Nashik → Navi Mumbai → Bengaluru, lifted slightly
+  const pathPts = [];
+  for (let s = 0; s < CITIES.length - 1; s++) {
+    const [ax, ay] = toXY(CITIES[s].lon, CITIES[s].lat), [bx, by] = toXY(CITIES[s + 1].lon, CITIES[s + 1].lat);
+    for (let t = 0; t <= 1.0001; t += 0.05) pathPts.push(new THREE.Vector3(ax + (bx - ax) * t, ay + (by - ay) * t, Math.sin(Math.PI * t) * 0.06));
+  }
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(pathPts);
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.9 });
+  group.add(new THREE.Line(lineGeo, lineMat));
+
+  // pointer → plane coords in the group's local space
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const hit = new THREE.Vector3(), inv = new THREE.Matrix4();
+  const target = { x: hx, y: hy, hover: 0.4 };
+  let pointerDirty = false, lastEvt = null;
+  function onMove(e) { lastEvt = e; pointerDirty = true; target.hover = 1; }
+  function onLeave() { target.x = hx; target.y = hy; target.hover = 0.4; }
+  const hero = host.closest(".hero") || host;
+  hero.addEventListener("pointermove", onMove, { passive: true });
+  hero.addEventListener("pointerdown", onMove, { passive: true });
+  hero.addEventListener("pointerleave", onLeave);
+  window.addEventListener("blur", onLeave);
+
+  function resolvePointer() {
+    if (!pointerDirty || !lastEvt) return;
+    pointerDirty = false;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((lastEvt.clientX - r.left) / r.width) * 2 - 1, -((lastEvt.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    inv.copy(group.matrixWorld).invert();
+    ray.ray.applyMatrix4(inv);
+    if (ray.ray.intersectPlane(plane, hit)) { target.x = hit.x; target.y = hit.y; }
+  }
+
+  // layout: put Bengaluru right-of-centre on desktop, centred-high on phones
+  let mobile = false;
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    mobile = w < 900;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(w, h, false);
+    uniforms.uPR.value = renderer.getPixelRatio() * (h / 900);
+    camera.aspect = w / h;
+    camera.position.z = mobile ? 2.1 : 4;
+    camera.updateProjectionMatrix();
+    const visH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), visW = visH * camera.aspect;
+    group.userData.base = { x: (mobile ? 0 : 0.14) * visW - hx, y: (mobile ? 0.17 : 0.12) * visH - hy };
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  resize();
+
+  // scroll progress (tilt into terrain)
+  let prog = 0, progT = 0;
+  let st = null;
+  if (window.ScrollTrigger) {
+    st = window.ScrollTrigger.create({ trigger: hero, start: "top top", end: "bottom top", onUpdate: (s) => { progT = s.progress; } });
+  }
+
+  // run only while visible
+  let visible = true, raf = 0, last = performance.now();
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }, { threshold: 0 });
+  io.observe(host);
+  const onVis = () => schedule();
+  document.addEventListener("visibilitychange", onVis);
+  function schedule() {
+    if (visible && !document.hidden && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    uniforms.uTime.value += dt;
+    resolvePointer();
+    const k = 1 - Math.pow(0.001, dt);
+    const m = uniforms.uMouse.value;
+    m.x += (target.x - m.x) * k * 1.4; m.y += (target.y - m.y) * k * 1.4;
+    uniforms.uHover.value += (target.hover - uniforms.uHover.value) * k;
+    prog += (progT - prog) * k;
+    uniforms.uLift.value = prog;
+    const b = group.userData.base || { x: 0, y: 0 };
+    group.rotation.x = -prog * 0.95;
+    group.position.set(b.x, b.y + prog * (mobile ? 0.15 : 0.35), -prog * 0.6);
+    renderer.render(scene, camera);
+    raf = requestAnimationFrame(frame);
+  }
+
+  // context loss → static poster
+  renderer.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault(); dispose(); drawPoster();
+  }, { once: true });
+
+  function dispose() {
+    cancelAnimationFrame(raf); raf = 0;
+    ro.disconnect(); io.disconnect();
+    document.removeEventListener("visibilitychange", onVis);
+    hero.removeEventListener("pointermove", onMove);
+    hero.removeEventListener("pointerdown", onMove);
+    hero.removeEventListener("pointerleave", onLeave);
+    window.removeEventListener("blur", onLeave);
+    if (st) st.kill();
+    geo.dispose(); mat.dispose(); lineGeo.dispose(); lineMat.dispose();
+    renderer.dispose();
+    renderer.domElement.remove();
+    host.classList.remove("is-live");
+  }
+  window.addEventListener("pagehide", dispose, { once: true });
+
+  host.classList.add("is-live");
+  schedule();
+}
+
+if (host && RINGS && RINGS.length) {
+  let ok = false;
+  if (!reduce) {
+    try {
+      const t = document.createElement("canvas");
+      ok = !!(t.getContext("webgl2") || t.getContext("webgl"));
+    } catch (e) { ok = false; }
+  }
+  try { ok ? startGL() : drawPoster(); } catch (e) { console.warn("[field] falling back to static map", e); drawPoster(); }
+}

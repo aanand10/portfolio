@@ -2,50 +2,55 @@
 <html lang="en" class="no-js">
 
 <head>
-  <!-- ===== meta info ===== -->
-
   <meta charset="UTF-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anand Suryawanshi : Frontend Engineer</title>
-  <!-- ====== meta section ====== -->
+  <title>Anand Suryawanshi — Senior Frontend Engineer</title>
   <meta name="description"
-    content="I'm Anand Suryawanshi, a frontend engineer at Razorpay building scalable, performant web products with React, TypeScript and geospatial tooling.">
+    content="Anand Suryawanshi is a senior frontend engineer at Razorpay building fast, scalable payment experiences — and, before that, 2D/3D geospatial tools.">
   <meta name="author" content="Anand Suryawanshi">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0b0b0a">
   <link rel="canonical" href="https://www.anandsuryawanshi.in/">
 
-  <!-- ====== social sharing ====== -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Anand Suryawanshi">
   <meta property="og:url" content="https://www.anandsuryawanshi.in/">
-  <meta property="og:title" content="Anand Suryawanshi : Frontend Engineer">
+  <meta property="og:title" content="Anand Suryawanshi — Senior Frontend Engineer">
   <meta property="og:description"
-    content="Frontend engineer at Razorpay building scalable, performant web products with React, TypeScript and geospatial tooling.">
-  <meta property="og:image" content="https://www.anandsuryawanshi.in/images/square-profile-pic.jpg">
+    content="Senior frontend engineer at Razorpay. Interfaces that move money and map the planet.">
+  <meta property="og:image" content="https://www.anandsuryawanshi.in/images/portrait.jpg">
   <meta property="og:image:alt" content="Portrait of Anand Suryawanshi">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Anand Suryawanshi : Frontend Engineer">
+  <meta name="twitter:title" content="Anand Suryawanshi — Senior Frontend Engineer">
   <meta name="twitter:description"
-    content="Frontend engineer at Razorpay building scalable, performant web products with React, TypeScript and geospatial tooling.">
-  <meta name="twitter:image" content="https://www.anandsuryawanshi.in/images/square-profile-pic.jpg">
+    content="Senior frontend engineer at Razorpay. Interfaces that move money and map the planet.">
+  <meta name="twitter:image" content="https://www.anandsuryawanshi.in/images/portrait.jpg">
 
-  <!-- Flip the no-JS default before first paint so reveal animations only
-       hide content when JavaScript is actually there to bring it back. -->
-  <script>document.documentElement.classList.replace("no-js", "js");</script>
+  <!-- Flip no-js before first paint; show the short preloader only on a first visit with motion allowed. -->
+  <script>
+    (function (d) {
+      var c = d.documentElement.classList;
+      c.replace("no-js", "js");
+      try {
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("as-seen")) c.add("has-loader");
+      } catch (e) { }
+    })(document);
+  </script>
 
-  <link rel="stylesheet" href="style.css" />
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="shortcut icon" href="images/letter-a.png" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css" />
+  <link rel="icon" href="images/letter-a.png" type="image/png">
+
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-RFB7EYPZV0"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
-
     gtag('config', 'G-RFB7EYPZV0');
   </script>
   <script type="text/javascript">
@@ -60,73 +65,336 @@
 <body>
   <a href="#main" class="skip-link">Skip to content</a>
 
-  <noscript>
-    <div class="noscript-fallback">
-      <p class="noscript-eyebrow">Frontend Engineer</p>
-      <h1>Anand Suryawanshi</h1>
-      <p>
-        This site renders its content with JavaScript, which is currently turned off.
-        The essentials are below.
-      </p>
-      <ul>
-        <li><a href="mailto:Anandsuryawanshi66@gmail.com">Anandsuryawanshi66@gmail.com</a></li>
-        <li><a href="https://www.linkedin.com/in/anand-suryawanshi-532a87155/">LinkedIn</a></li>
-        <li><a href="https://github.com/aanand10">GitHub</a></li>
-        <li><a href="pdf/Anand-Suryawanshi_frontend_developer_react_cesium.pdf">Download résumé (PDF)</a></li>
-      </ul>
-    </div>
-  </noscript>
-
-  <!-- Geometric Background Elements -->
-  <div class="geometric-element circle"></div>
-  <div class="geometric-element square"></div>
-  <div class="geometric-element triangle"></div>
-  <div class="geometric-element lines"></div>
-
-  <div class="page-container">
-    <!-- Navigation component -->
-    <nav id="navigation" class="navigation" aria-label="Primary"></nav>
-
-    <main class="main-content" id="main">
-      <!-- Hero component -->
-      <section id="hero" class="hero" aria-label="Introduction"></section>
-
-      <!-- About component -->
-      <section id="about" class="section" aria-labelledby="about-title"></section>
-
-      <!-- Journey (globe) component -->
-      <section id="journey" class="section" aria-labelledby="journey-title"></section>
-
-      <!-- Experience component -->
-      <section id="experience" class="section" aria-labelledby="experience-title"></section>
-
-      <!-- Internships component -->
-      <section id="internships" class="section" aria-labelledby="internships-title"></section>
-
-      <!-- Skills component -->
-      <section id="skills" class="section" aria-labelledby="skills-title"></section>
-
-      <!-- Blog component -->
-      <section id="blogs" class="section" aria-labelledby="blogs-title"></section>
-
-      <!-- Projects component -->
-      <section id="projects" class="section" aria-labelledby="projects-title"></section>
-
-      <!-- Contact component -->
-      <section id="contact" class="section" aria-labelledby="contact-title"></section>
-
-      <!-- Footer component -->
-      <footer id="footer" class="footer"></footer>
-    </main>
+  <div class="loader" aria-hidden="true">
+    <span class="loader__count" data-loader-count>000</span><span class="loader__pct">%</span>
+    <div class="loader__bar"><span data-loader-bar></span></div>
   </div>
 
-  <!-- Scripts -->
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-  <script src="data/site-data.js"></script>
-  <script src="data/world-land.js"></script>
-  <script src="js/components.js"></script>
-  <script src="js/globe.js"></script>
-  <script src="js/app.js"></script>
+  <header class="nav">
+    <a href="#top" class="nav__logo" aria-label="Anand Suryawanshi, back to top">as.</a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#work" class="roll"><span class="roll__in"><span>Work</span><span aria-hidden="true">Work</span></span></a>
+      <a href="#trajectory" class="roll"><span class="roll__in"><span>Trajectory</span><span aria-hidden="true" class="serif">Trajectory</span></span></a>
+      <a href="#about" class="roll"><span class="roll__in"><span>About</span><span aria-hidden="true">About</span></span></a>
+      <a href="#writing" class="roll"><span class="roll__in"><span>Writing</span><span aria-hidden="true">Writing</span></span></a>
+      <a href="#contact" class="roll"><span class="roll__in"><span>Contact</span><span aria-hidden="true">Contact</span></span></a>
+    </nav>
+    <span class="nav__clock mono">BLR <span data-clock>--:--</span></span>
+    <button class="nav__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu" data-menu-toggle>
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <div class="menu" id="menu" hidden>
+    <nav aria-label="Menu" class="menu__links">
+      <a href="#work" data-menu-link><span class="mono">01</span><span class="menu__word">Work</span></a>
+      <a href="#trajectory" data-menu-link><span class="mono">02</span><span class="menu__word serif">Trajectory</span></a>
+      <a href="#about" data-menu-link><span class="mono">03</span><span class="menu__word">About</span></a>
+      <a href="#writing" data-menu-link><span class="mono">04</span><span class="menu__word">Writing</span></a>
+      <a href="#contact" data-menu-link><span class="mono">05</span><span class="menu__word">Contact</span></a>
+    </nav>
+    <div class="menu__foot mono">
+      <a href="mailto:anandsuryawanshi66@gmail.com">anandsuryawanshi66@gmail.com</a>
+      <div><a href="https://github.com/aanand10" target="_blank" rel="noopener">GitHub ↗</a><a href="https://www.linkedin.com/in/anand-suryawanshi-532a87155/" target="_blank" rel="noopener">LinkedIn ↗</a></div>
+    </div>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="top" aria-labelledby="hero-title" data-section="Intro">
+      <div class="hero__field" data-field aria-hidden="true">
+        <div class="hero__poster"></div>
+      </div>
+      <p class="hero__meta mono" aria-hidden="true">12.93°N 77.61°E<br><span class="hide-sm">Real coastlines · move your cursor</span></p>
+
+      <div class="hero__content">
+        <p class="eyebrow mono" data-hero-fade><span class="dot"></span>Senior frontend engineer · Razorpay · Bengaluru</p>
+        <h1 class="hero__title" id="hero-title">
+          <span class="hero__line"><span class="hero__word serif">Anand</span></span>
+          <span class="hero__line"><span class="hero__word">Suryawanshi</span></span>
+        </h1>
+        <div class="hero__row">
+          <p class="hero__lede" data-hero-fade>I build interfaces that move money and map the planet.</p>
+          <div class="hero__ctas" data-hero-fade>
+            <a href="#contact" class="btn btn--solid" data-magnetic>Say hello <span aria-hidden="true">↗</span></a>
+            <a href="pdf/Anand-Suryawanshi_frontend_developer_react_cesium.pdf" class="btn btn--ghost" target="_blank" rel="noopener">Résumé (PDF)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-label="Stack: React, TypeScript, Svelte, Cesium, Three.js, Node, AWS">
+      <div class="marquee__track" aria-hidden="true">
+        <span>React</span><i>✱</i><span>TypeScript</span><i>✱</i><span class="serif">Svelte</span><i>✱</i><span>Cesium</span><i>✱</i><span>Three.js</span><i>✱</i><span class="serif">Node</span><i>✱</i><span>AWS</span><i>✱</i>
+        <span>React</span><i>✱</i><span>TypeScript</span><i>✱</i><span class="serif">Svelte</span><i>✱</i><span>Cesium</span><i>✱</i><span>Three.js</span><i>✱</i><span class="serif">Node</span><i>✱</i><span>AWS</span><i>✱</i>
+      </div>
+    </div>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="section about" id="about" aria-labelledby="about-title" data-section="About">
+      <h2 class="label mono" id="about-title">(01) About</h2>
+      <div class="about__body">
+        <p class="lit" data-lit>Five years of shipping frontends — from a startup's first landing page in Nashik, to <em class="serif">3D point-cloud tools</em> for drone surveys, to cross-border <span class="accent">checkout at Razorpay.</span></p>
+        <div class="about__aside" data-reveal>
+          <img src="images/portrait.jpg" alt="Portrait of Anand Suryawanshi" width="900" height="900" loading="lazy" decoding="async">
+          <p>React, TypeScript and Svelte by day; Cesium, Leaflet and Potree when the data has coordinates. I care about the millisecond, the pixel, and the person on the other side of the screen.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TRAJECTORY ============ -->
+    <section class="section trajectory" id="trajectory" aria-labelledby="traj-title" data-section="Trajectory">
+      <div class="section__head">
+        <p class="label mono" aria-hidden="true">(02) Trajectory</p>
+        <h2 class="display" id="traj-title" data-split>Four roles, three cities, <em class="serif">one direction:</em> <span class="accent">up.</span></h2>
+      </div>
+
+      <div class="stairs" data-stairs>
+        <ol class="stairs__list">
+          <li class="step" style="--x:0;--w:31.9;--lvl:0">
+            <div class="step__notes"><span class="mono">◆ 2022</span>Mentored junior frontend devs</div>
+            <span class="step__line"></span>
+            <div class="step__meta">
+              <strong>Frontend Developer</strong>
+              <span class="mono">Sort-ed · Nashik · Apr 2021 – Mar 2023</span>
+            </div>
+          </li>
+          <li class="step" style="--x:34.7;--w:27.8;--lvl:1">
+            <div class="step__notes">
+              <span><b>−40%</b> render &amp; load time</span>
+              <span><b>200+ hrs</b> saved with PDF reports</span>
+              <span><b>−30%</b> dev time via design system</span>
+            </div>
+            <span class="step__line"></span>
+            <div class="step__meta">
+              <strong>Frontend Developer</strong>
+              <span class="mono">Indrones · Navi Mumbai · May 2023 – Jan 2025</span>
+            </div>
+          </li>
+          <li class="step" style="--x:62.5;--w:27.8;--lvl:2">
+            <div class="step__notes">
+              <span class="accent"><b>★ Achiever Award · 2025</b></span>
+              <span>Checkout, Merchant Dashboard, cross-border</span>
+            </div>
+            <span class="step__line"></span>
+            <div class="step__meta">
+              <strong>Frontend Engineer</strong>
+              <span class="mono">Razorpay · Bengaluru · Jan 2025 – Sep 2026</span>
+            </div>
+          </li>
+          <li class="step step--now" style="--x:91.7;--w:2.8;--lvl:3" data-live-step data-start="2026-10">
+            <div class="step__notes">
+              <span class="tag mono">Promoted · Oct 2026</span>
+              <strong class="step__now-title">Senior Frontend Engineer</strong>
+              <span class="mono">Razorpay · Now</span>
+            </div>
+            <span class="step__line"></span>
+            <span class="step__pulse" aria-hidden="true"></span>
+          </li>
+        </ol>
+        <div class="stairs__axis mono" aria-hidden="true">
+          <span style="--t:0">2021</span><span style="--t:12.5">2022</span><span style="--t:29.2">2023</span><span style="--t:45.8">2024</span><span style="--t:62.5">2025</span><span style="--t:79.2">2026</span>
+        </div>
+      </div>
+
+      <div class="levelup">
+        <div class="levelup__text">
+          <p class="label mono">Razorpay · Cross Border team</p>
+          <div class="levelup__titles" data-roll>
+            <span class="levelup__old">Frontend Engineer</span>
+            <span class="levelup__new">Senior <em class="serif accent">Frontend</em> Engineer</span>
+          </div>
+          <div class="tenure" data-tenure>
+            <div class="tenure__bar" aria-hidden="true">
+              <span class="tenure__fe" style="flex:21"></span>
+              <span class="tenure__sr" data-tenure-sr style="flex:3"></span>
+              <span class="tenure__next" style="flex:6"></span>
+            </div>
+            <p class="tenure__labels mono">
+              <span>Jan 2025 · Frontend Engineer · 1 yr 9 mos</span>
+              <span class="accent">Oct 2026 · Senior · <span data-tenure-text>3 mos</span> and counting →</span>
+            </p>
+          </div>
+          <p class="levelup__copy" data-reveal>Built and optimized high-scale payment experiences across Checkout and the Merchant Dashboard for international merchants. Recognised with the Razorpay Achiever award in 2025, promoted to Senior in October 2026.</p>
+        </div>
+        <div class="levelup__photos" data-reveal>
+          <img class="levelup__stage" src="images/award-stage.jpg" alt="Anand on stage at a Razorpay event holding the Achiever award" width="788" height="1400" loading="lazy" decoding="async">
+          <img class="levelup__trophy" src="images/award-trophy.jpg" alt="Razorpay Achiever 2025 trophy engraved with Anand Suryawanshi, Winner" width="788" height="1400" loading="lazy" decoding="async">
+          <span class="mono levelup__cap">Achiever · Winner · 2025</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WORK ============ -->
+    <section class="section work" id="work" aria-labelledby="work-title" data-section="Work">
+      <div class="section__head section__head--row">
+        <h2 class="h-small" id="work-title">Selected experience</h2>
+        <p class="label mono">(03) 2021 — Now</p>
+      </div>
+
+      <div class="rows">
+        <details class="row" data-preview="images/award-stage.jpg">
+          <summary>
+            <span class="row__n mono">01</span>
+            <span class="row__name">Razorpay</span>
+            <span class="row__role">Senior Frontend Engineer · Cross Border</span>
+            <span class="row__yr mono">2025 — Now</span>
+            <span class="row__plus" aria-hidden="true"></span>
+          </summary>
+          <div class="row__body">
+            <ul>
+              <li>Building and optimizing high-scale payment experiences across Checkout and the Merchant Dashboard for cross-border merchants.</li>
+              <li>Working with product, design and backend teams to ship reliable, accessible UI at Razorpay scale.</li>
+              <li>Razorpay Achiever award, 2025. Promoted from Frontend Engineer to Senior Frontend Engineer in October 2026.</li>
+            </ul>
+            <p class="row__tags mono">TypeScript · React · Payments</p>
+          </div>
+        </details>
+
+        <details class="row">
+          <summary>
+            <span class="row__n mono">02</span>
+            <span class="row__name">Indrones</span>
+            <span class="row__role">Frontend Developer · Geospatial</span>
+            <span class="row__yr mono">2023 — 2025</span>
+            <span class="row__plus" aria-hidden="true"></span>
+          </summary>
+          <div class="row__body">
+            <div class="row__cols">
+              <div>
+                <h3>Geospatial visualization &amp; analytics</h3>
+                <p class="mono">React · Node.js · AWS</p>
+                <ul>
+                  <li>2D and 3D geospatial visualizations and analytics tools; client interactions up 40%.</li>
+                  <li>Rendering and load times cut by 40% with advanced React techniques.</li>
+                  <li>PDF report generation with Node.js and Puppeteer, saving clients 200+ hours.</li>
+                  <li>Point-cloud app on AWS Amplify, served through S3 and CloudFront.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Geospatial data processing</h3>
+                <p class="mono">React · Figma</p>
+                <ul>
+                  <li>A reusable design system that cut development time by 30%.</li>
+                  <li>Took the frontend from storyboard and Figma to a scalable React app.</li>
+                  <li>Led UI/UX design; user engagement up 40%.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Reporting application</h3>
+                <p class="mono">React · AWS SDK · Node.js</p>
+                <ul>
+                  <li>A production-grade app shipped within a 4-hour sprint.</li>
+                  <li>Table visualizations built from large datasets parsed from S3.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="row">
+          <summary>
+            <span class="row__n mono">03</span>
+            <span class="row__name">Sort-ed</span>
+            <span class="row__role">Frontend Developer · Web</span>
+            <span class="row__yr mono">2021 — 2023</span>
+            <span class="row__plus" aria-hidden="true"></span>
+          </summary>
+          <div class="row__body">
+            <ul>
+              <li>Designed the landing page and form sections, then built the whole site with reusable components.</li>
+              <li>Fully responsive across devices.</li>
+              <li>Mentored junior frontend developers through learning and onboarding.</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+
+      <div class="earlier" data-reveal>
+        <p class="label mono">Earlier · internships &amp; programs</p>
+        <ul class="earlier__list">
+          <li><span>LetsGrowMore</span><span>Web Developer</span><span class="mono">2022</span></li>
+          <li><span>Ethical Pvt Ltd</span><span>Front-end Developer</span><span class="mono">2022</span></li>
+          <li><span>Espotech</span><span>Front-end Developer</span><span class="mono">2022</span></li>
+          <li><span>Grapevine</span><span>Campus Ambassador</span><span class="mono">2020–21</span></li>
+          <li><span>Woovly</span><span>Campus Ambassador</span><span class="mono">2020</span></li>
+          <li><span>Viacom18</span><span>Campus Inc.</span><span class="mono">2019–20</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ STACK ============ -->
+    <section class="section stack" aria-labelledby="stack-title" data-section="Stack">
+      <div class="section__head section__head--row">
+        <h2 class="h-small" id="stack-title">Toolkit</h2>
+        <p class="label mono">(04)</p>
+      </div>
+      <div class="stack__grid" data-reveal>
+        <div><h3 class="mono">Frontend</h3><p>JavaScript, TypeScript, React, Redux, Zustand, Svelte, HTML, CSS, SASS, Tailwind, MUI, 11ty</p></div>
+        <div><h3 class="mono">Geospatial</h3><p>Cesium.js, Leaflet.js, Potree</p></div>
+        <div><h3 class="mono">Backend &amp; cloud</h3><p>Node.js, Express, Puppeteer, AWS Amplify, AWS SDK, S3, DynamoDB</p></div>
+        <div><h3 class="mono">Testing &amp; tools</h3><p>Jest, Vitest, Playwright, Git, Jira, Cursor, Claude, Copilot</p></div>
+      </div>
+    </section>
+
+    <!-- ============ PROJECTS + WRITING ============ -->
+    <section class="section lists" id="writing" aria-labelledby="writing-title" data-section="Writing">
+      <div class="lists__col">
+        <h2 class="label mono" id="writing-title">(05) Writing</h2>
+        <ul class="links">
+          <li><a href="https://anandsuryawanshi.hashnode.dev/zustand-a-deep-dive-into-efficient-state-management-for-react" target="_blank" rel="noopener"><span class="mono">Mar 2025 · Hashnode</span><span class="links__t">Zustand: a deep dive into efficient state management for React</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://medium.com/@anandsuryawanshi66/your-git-commit-message-will-say-everything-b72e47b1760e" target="_blank" rel="noopener"><span class="mono">Jan 2024 · Medium</span><span class="links__t">Your git commit message will say everything</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://anandsuryawanshi.hashnode.dev/java-bootcamp-by-anand-code-handwritten-notes" target="_blank" rel="noopener"><span class="mono">Oct 2022 · Hashnode</span><span class="links__t">Java Bootcamp — code and handwritten notes</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+        </ul>
+      </div>
+      <div class="lists__col">
+        <h2 class="label mono">(06) Side projects</h2>
+        <ul class="links">
+          <li><a href="https://bosleo.vercel.app/" target="_blank" rel="noopener"><span class="mono">React · Tailwind · Vercel</span><span class="links__t">MovieBox</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://eatsy10.web.app/rainbow" target="_blank" rel="noopener"><span class="mono">React · Firebase</span><span class="links__t">Digital menu card</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://sort-ed.in/" target="_blank" rel="noopener"><span class="mono">HTML · CSS · JS</span><span class="links__t">Sort-ed landing &amp; pre-register</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="contact" id="contact" aria-labelledby="contact-title" data-section="Contact">
+      <div class="contact__wipe" aria-hidden="true" data-wipe></div>
+      <p class="label mono">(07) Contact</p>
+      <h2 class="contact__title" id="contact-title" data-split>Let's build <em class="serif accent">something.</em></h2>
+      <div class="contact__mail">
+        <a href="mailto:anandsuryawanshi66@gmail.com" class="contact__email">anandsuryawanshi66@gmail.com</a>
+        <button type="button" class="btn btn--ghost btn--sm" data-copy="anandsuryawanshi66@gmail.com">Copy email</button>
+        <span class="toast mono" role="status" aria-live="polite" data-toast></span>
+      </div>
+      <p class="contact__note">Open to conversations about frontend roles, UI performance, design systems and geospatial data on the web.</p>
+
+      <footer class="footer mono">
+        <span>© 2026 Anand Suryawanshi</span>
+        <span class="footer__links">
+          <a href="https://github.com/aanand10" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.linkedin.com/in/anand-suryawanshi-532a87155/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="pdf/Anand-Suryawanshi_frontend_developer_react_cesium.pdf" target="_blank" rel="noopener">Résumé</a>
+        </span>
+        <span>Bengaluru <span data-clock>--:--</span> · <span data-status>IST</span></span>
+        <a href="#top">Back to top ↑</a>
+      </footer>
+    </section>
+  </main>
+
+  <div class="pill" data-pill aria-hidden="true">
+    <span class="mono" data-pill-label>Intro</span>
+    <a href="#contact" class="pill__cta" tabindex="-1">Say hello</a>
+  </div>
+
+  <img class="preview" data-preview-img alt="" aria-hidden="true">
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="data/world-land.js" defer></script>
+  <script src="js/site.js" defer></script>
+  <script type="module" src="js/field.js"></script>
 </body>
 
 </html>
