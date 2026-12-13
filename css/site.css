@@ -223,7 +223,7 @@ button { font: inherit; color: inherit; }
 .lit em { font-size: 1.05em; }
 .about__aside { display: flex; gap: 24px; align-items: center; max-width: 640px; }
 /* full colour by default (no JS / reduced motion); site.js scrubs it from greyscale */
-.about__aside img { width: 88px; height: 88px; border-radius: 999px; object-fit: cover; flex: none; }
+.about__aside img { width: 88px; height: 88px; border-radius: 999px; object-fit: cover; flex: none; filter: saturate(1.25) contrast(1.08) brightness(1.06); }
 .about__aside p { margin: 0; color: var(--muted); }
 
 /* ---------- trajectory staircase ---------- */
