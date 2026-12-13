@@ -1,0 +1,300 @@
+/* Portfolio interactions: GSAP + ScrollTrigger choreography, Lenis smooth scroll
+   (the only scroll engine), and small UI behaviours. Everything here is additive:
+   the page is complete without it, and reduced-motion users get final states. */
+(function () {
+  "use strict";
+
+  var doc = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var hasGsap = !!(window.gsap && window.ScrollTrigger);
+  var gsap = window.gsap;
+  var ST = window.ScrollTrigger;
+  var lenis = null;
+  var cleanups = [];
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function on(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); cleanups.push(function () { el.removeEventListener(ev, fn, opt); }); }
+
+  /* ---------------- dates: live tenure + local time ---------------- */
+  function monthsSince(y, m) {
+    var n = new Date();
+    return Math.max(1, (n.getFullYear() - y) * 12 + (n.getMonth() + 1 - m) + 1);
+  }
+  function fmtMonths(m) {
+    var y = Math.floor(m / 12), r = m % 12, out = [];
+    if (y) out.push(y + (y > 1 ? " yrs" : " yr"));
+    if (r) out.push(r + (r > 1 ? " mos" : " mo"));
+    return out.join(" ") || "1 mo";
+  }
+  (function liveTenure() {
+    var sr = monthsSince(2026, 10);
+    var t = $("[data-tenure-text]"); if (t) t.textContent = fmtMonths(sr);
+    var bar = $("[data-tenure-sr]"); if (bar) bar.style.flex = String(Math.min(sr, 36));
+    // the live step on the staircase grows with time (axis runs Apr 2021 → Apr 2027)
+    var step = $("[data-live-step]");
+    if (step) step.style.setProperty("--w", Math.min(100 - 91.7, (sr / 72) * 100).toFixed(2));
+  })();
+
+  var clockFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  function tick() {
+    var t = clockFmt.format(new Date());
+    $$("[data-clock]").forEach(function (el) { el.textContent = t; });
+    var h = parseInt(t.slice(0, 2), 10);
+    $$("[data-status]").forEach(function (el) { el.textContent = h < 7 ? "probably asleep" : "IST"; });
+  }
+  tick();
+  var clockTimer = setInterval(tick, 20000);
+  cleanups.push(function () { clearInterval(clockTimer); });
+
+  /* ---------------- copy email ---------------- */
+  $$("[data-copy]").forEach(function (btn) {
+    var toast = $("[data-toast]"), timer;
+    on(btn, "click", function () {
+      var text = btn.getAttribute("data-copy");
+      var done = function (ok) {
+        if (!toast) return;
+        toast.textContent = ok ? "Copied — talk soon" : "Couldn't copy, use the link";
+        toast.classList.add("is-on");
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.classList.remove("is-on"); }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    });
+  });
+
+  /* ---------------- menu (mobile) ---------------- */
+  (function menu() {
+    var btn = $("[data-menu-toggle]"), panel = $("#menu");
+    if (!btn || !panel) return;
+    var open = false;
+    function set(next, focusBack) {
+      open = next;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      doc.classList.toggle("is-menu-open", open);
+      if (open) {
+        panel.hidden = false;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { panel.classList.add("is-open"); }); });
+        if (lenis) lenis.stop();
+        var first = $("a", panel); if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 50);
+      } else {
+        panel.classList.remove("is-open");
+        if (lenis) lenis.start();
+        setTimeout(function () { if (!open) panel.hidden = true; }, reduce ? 0 : 700);
+        if (focusBack) btn.focus();
+      }
+    }
+    on(btn, "click", function () { set(!open, false); });
+    on(document, "keydown", function (e) { if (open && e.key === "Escape") set(false, true); });
+    $$("[data-menu-link]").forEach(function (a) { on(a, "click", function () { set(false, false); }); });
+    on(window, "resize", function () { if (open && window.innerWidth > 900) set(false, false); });
+  })();
+
+  /* ---------------- cursor image preview on work rows ---------------- */
+  (function preview() {
+    var img = $("[data-preview-img]");
+    if (!img || !fine) return;
+    var tx = 0, ty = 0, x = 0, y = 0, raf = 0, active = false;
+    function loop() {
+      x += (tx - x) * 0.18; y += (ty - y) * 0.18;
+      img.style.left = x + "px"; img.style.top = y + "px";
+      raf = active || Math.abs(tx - x) > 0.5 ? requestAnimationFrame(loop) : 0;
+    }
+    $$("[data-preview]").forEach(function (row) {
+      var sum = $("summary", row);
+      on(sum, "pointerenter", function (e) {
+        if (row.open) return;
+        img.src = row.getAttribute("data-preview");
+        tx = x = e.clientX + 140; ty = y = e.clientY;
+        active = true; img.classList.add("is-on");
+        if (!raf) raf = requestAnimationFrame(loop);
+      });
+      on(sum, "pointermove", function (e) { tx = e.clientX + 140; ty = e.clientY; });
+      on(sum, "pointerleave", function () { active = false; img.classList.remove("is-on"); });
+      on(row, "toggle", function () { if (row.open) { active = false; img.classList.remove("is-on"); } });
+    });
+    function hide() { active = false; img.classList.remove("is-on"); }
+    on(window, "blur", hide);
+    on(window, "scroll", hide, { passive: true });
+    on(window, "wheel", hide, { passive: true });
+  })();
+
+  /* ---------------- magnetic buttons ---------------- */
+  if (fine && !reduce) {
+    $$("[data-magnetic]").forEach(function (el) {
+      on(el, "pointermove", function (e) {
+        var r = el.getBoundingClientRect();
+        el.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * 0.3).toFixed(1) + "px," + ((e.clientY - r.top - r.height / 2) * 0.4).toFixed(1) + "px)";
+      });
+      on(el, "pointerleave", function () { el.style.transform = ""; });
+    });
+  }
+
+  /* ---------------- split text into words (accessible) ---------------- */
+  function splitWords(el) {
+    if (el.querySelector("a, button")) return [];
+    var label = el.textContent.replace(/\s+/g, " ").trim();
+    var vis = document.createElement("span");
+    vis.className = "split-vis";
+    vis.setAttribute("aria-hidden", "true");
+    var words = [];
+    function walk(src, dest) {
+      Array.prototype.forEach.call(src.childNodes, function (n) {
+        if (n.nodeType === 3) {
+          n.textContent.split(/(\s+)/).forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { dest.appendChild(document.createTextNode(" ")); return; }
+            var w = document.createElement("span"); w.className = "w";
+            var wi = document.createElement("span"); wi.className = "wi"; wi.textContent = part;
+            w.appendChild(wi); dest.appendChild(w); words.push(wi);
+          });
+        } else if (n.nodeType === 1) {
+          var shell = n.cloneNode(false); dest.appendChild(shell); walk(n, shell);
+        }
+      });
+    }
+    walk(el, vis);
+    var sr = document.createElement("span"); sr.className = "sr-only"; sr.textContent = label;
+    el.textContent = "";
+    el.appendChild(sr); el.appendChild(vis);
+    return words;
+  }
+
+  if (!hasGsap || reduce) {
+    finishLoader(true);
+    $$("[data-roll]").forEach(function (el) { el.classList.add("is-in"); });
+    return;
+  }
+
+  /* ================= motion (GSAP) ================= */
+  gsap.registerPlugin(ST);
+
+  // Lenis: the single smooth-scroll engine, driven by GSAP's ticker
+  if (window.Lenis) {
+    lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true });
+    doc.classList.add("lenis");
+    lenis.on("scroll", ST.update);
+    var raf = function (t) { lenis.raf(t * 1000); };
+    gsap.ticker.add(raf);
+    gsap.ticker.lagSmoothing(0);
+    cleanups.push(function () { gsap.ticker.remove(raf); lenis.destroy(); });
+    $$('a[href^="#"]').forEach(function (a) {
+      on(a, "click", function (e) {
+        var id = a.getAttribute("href");
+        if (id.length < 2) return;
+        var target = id === "#top" ? 0 : $(id);
+        if (target === null) return;
+        e.preventDefault();
+        lenis.scrollTo(target, { duration: 1.4, offset: 0 });
+        if (id === "#main") $("#main").focus({ preventScroll: true });
+      });
+    });
+  }
+
+  /* preloader → hero intro */
+  var heroTl = gsap.timeline({ paused: true });
+  heroTl
+    .from(".hero__word", { yPercent: 110, duration: 1.2, ease: "expo.out", stagger: 0.12 })
+    .from("[data-hero-fade]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.35)
+    .from(".hero__meta, .nav", { autoAlpha: 0, duration: 0.8, ease: "power2.out" }, 0.5);
+
+  function finishLoader(skip) {
+    try { sessionStorage.setItem("as-seen", "1"); } catch (e) { }
+    var loader = $(".loader");
+    if (skip || !doc.classList.contains("has-loader") || !loader) {
+      doc.classList.remove("has-loader");
+      if (!skip) heroTl.play();
+      return;
+    }
+    var count = $("[data-loader-count]"), bar = $("[data-loader-bar]"), o = { v: 0 };
+    gsap.timeline()
+      .to(o, { v: 100, duration: 1.1, ease: "power2.inOut", onUpdate: function () { count.textContent = String(Math.round(o.v)).padStart(3, "0"); } })
+      .to(bar, { scaleX: 1, duration: 1.1, ease: "power2.inOut" }, 0)
+      .to(loader, { yPercent: -100, duration: 0.8, ease: "expo.inOut" }, "+=0.1")
+      .add(function () { heroTl.play(); }, "-=0.45")
+      .add(function () { doc.classList.remove("has-loader"); loader.style.transform = ""; });
+  }
+  finishLoader(false);
+
+  /* headings: word-by-word rise */
+  $$("[data-split]").forEach(function (el) {
+    var words = splitWords(el);
+    if (!words.length) return;
+    gsap.from(words, {
+      yPercent: 110, duration: 1, ease: "expo.out", stagger: 0.05,
+      scrollTrigger: { trigger: el, start: "top 85%", once: true }
+    });
+  });
+
+  /* scroll-lit paragraph */
+  $$("[data-lit]").forEach(function (el) {
+    var words = splitWords(el);
+    gsap.fromTo(words, { opacity: 0.16 }, {
+      opacity: 1, ease: "none", stagger: 0.1,
+      scrollTrigger: { trigger: el, start: "top 80%", end: "bottom 45%", scrub: true }
+    });
+  });
+
+  /* simple reveals */
+  $$("[data-reveal]").forEach(function (el) {
+    gsap.from(el, { y: 40, autoAlpha: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+  });
+  gsap.from(".row, .links li, .stack__grid > div", {
+    y: 30, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.06,
+    scrollTrigger: { trigger: ".rows", start: "top 85%", once: true }
+  });
+
+  /* staircase draws itself (desktop); mobile list just fades in */
+  var mm = gsap.matchMedia();
+  cleanups.push(function () { mm.revert(); });
+  mm.add("(min-width: 901px)", function () {
+      var steps = $$(".step");
+      var tl = gsap.timeline({ scrollTrigger: { trigger: "[data-stairs]", start: "top 75%", end: "bottom 55%", scrub: 0.6 } });
+      steps.forEach(function (s, i) {
+        var line = $(".step__line", s), bits = $$(".step__notes, .step__meta, .step__pulse", s);
+        tl.from(line, { scaleX: 0, duration: 1, ease: "none" })
+          .from(bits, { autoAlpha: 0, y: 12, duration: 0.5, stagger: 0.1 }, "<0.3");
+      });
+      tl.from(".stairs__axis", { autoAlpha: 0, duration: 0.5 }, 0);
+  });
+  mm.add("(max-width: 900px)", function () {
+    gsap.from(".step", { x: -20, autoAlpha: 0, duration: 0.8, stagger: 0.12, ease: "power3.out", scrollTrigger: { trigger: "[data-stairs]", start: "top 80%", once: true } });
+  });
+
+  /* title roll + tenure bar */
+  $$("[data-roll]").forEach(function (el) {
+    el.classList.add("is-armed");
+    ST.create({ trigger: el, start: "top 80%", once: true, onEnter: function () { el.classList.add("is-in"); } });
+  });
+  gsap.from(".tenure__bar span", { scaleX: 0, duration: 1.1, ease: "expo.out", stagger: 0.2, scrollTrigger: { trigger: "[data-tenure]", start: "top 85%", once: true } });
+
+  /* contact: orange panel wipes away as the finale arrives */
+  gsap.fromTo("[data-wipe]", { scaleY: 1 }, { scaleY: 0, ease: "power2.inOut", scrollTrigger: { trigger: ".contact", start: "top 95%", end: "top 35%", scrub: true } });
+
+  /* mobile pill: section label */
+  var pill = $("[data-pill]"), pillLabel = $("[data-pill-label]");
+  if (pill) {
+    $$("[data-section]").forEach(function (sec, i, all) {
+      ST.create({
+        trigger: sec, start: "top 55%", end: "bottom 55%",
+        onToggle: function (self) {
+          if (!self.isActive) return;
+          pillLabel.textContent = String(i + 1).padStart(2, "0") + " / " + String(all.length).padStart(2, "0") + " · " + sec.getAttribute("data-section");
+          pill.classList.toggle("is-on", i > 0 && i < all.length - 1);
+        }
+      });
+    });
+  }
+
+  /* re-measure once fonts and images settle */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ST.refresh(); });
+  on(window, "load", function () { ST.refresh(); });
+
+  on(window, "pagehide", function () {
+    cleanups.forEach(function (fn) { try { fn(); } catch (e) { } });
+    ST.getAll().forEach(function (t) { t.kill(); });
+  });
+})();
