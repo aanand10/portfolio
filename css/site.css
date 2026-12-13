@@ -158,6 +158,27 @@ button { font: inherit; color: inherit; }
   background: linear-gradient(to bottom, rgba(11, 11, 10, 0), var(--ink));
   pointer-events: none;
 }
+/* simulated payment chips over the map */
+.pay-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 0.3s; }
+.pay-chip {
+  position: absolute; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  padding: 7px 12px 7px 7px; border-radius: 12px; font-size: 13px; color: var(--bone);
+  background: rgba(20, 20, 18, 0.82); border: 1px solid rgba(237, 236, 230, 0.14);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  opacity: 0; transform: translate(-50%, calc(-100% - 14px)) scale(0.86);
+  transition: opacity 0.45s, transform 0.6s var(--ease-out), border-color 0.3s;
+}
+.pay-chip.is-on { opacity: 1; transform: translate(-50%, calc(-100% - 14px)) scale(1); }
+.pay-chip--dock, .pay-chip--dock.is-on { transform: translateX(-8px); }
+.pay-chip--dock.is-on { transform: none; }
+.pay-chip img { height: 24px; width: 40px; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px 5px; }
+.pay-amt { font-weight: 600; letter-spacing: -0.01em; }
+.pay-cur, .pay-st { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.pay-st { padding-left: 10px; border-left: 1px solid var(--line); }
+.pay-chip.is-done { border-color: rgba(255, 90, 31, 0.6); }
+.pay-chip.is-done .pay-st { color: var(--signal); }
+
 .hero__meta { position: absolute; right: var(--pad); top: 96px; z-index: 1; margin: 0; text-align: right; color: var(--muted); font-size: 11px; line-height: 1.8; }
 .hero__content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: clamp(18px, 3vh, 28px); pointer-events: none; }
 .hero__content a, .hero__content button { pointer-events: auto; }

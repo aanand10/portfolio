@@ -80,7 +80,7 @@ function drawPoster() {
 
 /* ---------- WebGL field ---------- */
 const VERT = /* glsl */ `
-  uniform float uTime, uHover, uLift, uSize, uPR;
+  uniform float uTime, uHover, uLift, uSize, uPR, uHit;
   uniform vec2 uMouse, uHome;
   attribute float aRand;
   varying float vGlow, vAlpha, vHome;
@@ -92,7 +92,7 @@ const VERT = /* glsl */ `
     p.z += ripple * 0.09 + terrain * 0.2 * uLift + aRand * 0.05 * uLift;
     vGlow = smoothstep(0.3, 0.0, d) * uHover;
     float h = distance(p.xy, uHome);
-    vHome = smoothstep(0.16, 0.0, h) * (0.35 + 0.35 * sin(uTime * 2.0 - h * 55.0));
+    vHome = smoothstep(0.16 + uHit * 0.12, 0.0, h) * (0.35 + 0.35 * sin(uTime * 2.0 - h * 55.0) + uHit * 0.9);
     vAlpha = 0.2 + aRand * 0.26 + vGlow * 0.6 + vHome * 0.5;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
@@ -134,7 +134,7 @@ function startGL() {
   geo.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1));
   const [hx, hy] = toXY(HOME.lon, HOME.lat);
   const uniforms = {
-    uTime: { value: 0 }, uHover: { value: 0.4 }, uLift: { value: 0 },
+    uTime: { value: 0 }, uHover: { value: 0.4 }, uLift: { value: 0 }, uHit: { value: 0 },
     uSize: { value: 8 }, uPR: { value: 1 },
     uMouse: { value: new THREE.Vector2(hx, hy) }, uHome: { value: new THREE.Vector2(hx, hy) },
     uBone: { value: new THREE.Color("#edece6") }, uSignal: { value: new THREE.Color("#ff5a1f") },
@@ -224,6 +224,136 @@ function startGL() {
     st = window.ScrollTrigger.create({ trigger: hero, start: "top top", end: "bottom top", onUpdate: (s) => { progT = s.progress; } });
   }
 
+  // ---------- simulated cross-border payments landing in Bengaluru ----------
+  // Illustrative only: amounts and cities are examples, not real transactions.
+  const PAYMENTS = [
+    { lat: 51.51, lon: -0.13, amt: "£80.00", cur: "GBP", m: "visa" },
+    { lat: 25.2, lon: 55.27, amt: "AED 450.00", cur: "AED", m: "apple-pay" },
+    { lat: 1.35, lon: 103.82, amt: "S$96.00", cur: "SGD", m: "google-pay" },
+    { lat: 40.71, lon: -74.0, amt: "$249.00", cur: "USD", m: "apple-pay" },
+    { lat: 50.11, lon: 8.68, amt: "€120.00", cur: "EUR", m: "mastercard" },
+    { lat: 22.32, lon: 114.17, amt: "HK$680.00", cur: "HKD", m: "visa" },
+    { lat: 37.77, lon: -122.42, amt: "$59.00", cur: "USD", m: "google-pay" },
+    { lat: -33.87, lon: 151.21, amt: "A$150.00", cur: "AUD", m: "mastercard" },
+  ];
+  const METHOD = { "apple-pay": "Apple Pay", "google-pay": "Google Pay", visa: "Visa", mastercard: "Mastercard" };
+  const FLY = 2.4, GAP = 1.8, SEG = 110;
+  const home3 = new THREE.Vector3(hx, hy, 0.01);
+  const bez = (a, c, b, t, out) => out.set(
+    (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x,
+    (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y,
+    (1 - t) * (1 - t) * a.z + 2 * (1 - t) * t * c.z + t * t * b.z);
+  // arcs are drawn as a trail of dots, matching the map
+  const ARC_VERT = `uniform float uHead, uSize, uPR; attribute float aT; varying float vA;
+    void main(){ float on = step(aT, uHead);
+      float tail = smoothstep(uHead - 0.4, uHead, aT) * on;
+      vA = tail + on * 0.12 * step(uHead, 1.05);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = uSize * uPR * (0.7 + tail * 0.9) / -mv.z; }`;
+  const ARC_FRAG = `uniform vec3 uSignal; varying float vA;
+    void main(){ if (vA < 0.01 || length(gl_PointCoord - 0.5) > 0.5) discard; gl_FragColor = vec4(uSignal, vA); }`;
+  const arcs = PAYMENTS.map((p) => {
+    const [ox, oy] = toXY(p.lon, p.lat);
+    const a = new THREE.Vector3(ox, oy, 0.01);
+    const dist = a.distanceTo(home3);
+    // bow each arc sideways (always toward the north), plus a little lift toward the camera
+    const dx = hx - ox, dy = hy - oy, len = Math.hypot(dx, dy) || 1;
+    let px = -dy / len, py = dx / len; if (py < 0) { px = -px; py = -py; }
+    const bow = Math.min(0.9, dist * 0.28);
+    const c = new THREE.Vector3((ox + hx) / 2 + px * bow, (oy + hy) / 2 + py * bow, Math.min(0.25, dist * 0.08));
+    const pts = new Float32Array((SEG + 1) * 3), ts = new Float32Array(SEG + 1), v = new THREE.Vector3();
+    for (let i = 0; i <= SEG; i++) { bez(a, c, home3, i / SEG, v); pts.set([v.x, v.y, v.z], i * 3); ts[i] = i / SEG; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pts, 3));
+    g.setAttribute("aT", new THREE.BufferAttribute(ts, 1));
+    const mt = new THREE.ShaderMaterial({ vertexShader: ARC_VERT, fragmentShader: ARC_FRAG, transparent: true, depthWrite: false,
+      uniforms: { uHead: { value: -1 }, uSignal: uniforms.uSignal, uSize: uniforms.uSize, uPR: uniforms.uPR } });
+    const line = new THREE.Points(g, mt); line.visible = false; line.frustumCulled = false; group.add(line);
+    return { p, a, c, g, mt, line, start: 0, live: false, landed: false, chip: null };
+  });
+  // the travelling "packet" at the head of each arc
+  const headPos = new Float32Array(arcs.length * 3), headOn = new Float32Array(arcs.length);
+  const headGeo = new THREE.BufferGeometry();
+  headGeo.setAttribute("position", new THREE.BufferAttribute(headPos, 3));
+  headGeo.setAttribute("aOn", new THREE.BufferAttribute(headOn, 1));
+  const headMat = new THREE.ShaderMaterial({
+    uniforms: { uSize: uniforms.uSize, uPR: uniforms.uPR, uSignal: uniforms.uSignal },
+    vertexShader: `uniform float uSize, uPR; attribute float aOn; varying float vOn;
+      void main(){ vOn = aOn; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uSize * uPR * 3.4 * aOn / -mv.z; }`,
+    fragmentShader: `uniform vec3 uSignal; varying float vOn; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0 || vOn < 0.01) discard;
+      gl_FragColor = vec4(mix(vec3(1.0), uSignal, smoothstep(0.0, 0.5, d)), smoothstep(1.0, 0.3, d)); }`,
+    transparent: true, depthWrite: false,
+  });
+  const headPts = new THREE.Points(headGeo, headMat); headPts.frustumCulled = false; group.add(headPts);
+
+  const layer = document.createElement("div");
+  layer.className = "pay-layer";
+  host.appendChild(layer);
+  let payClock = 0, nextAt = 0.8, payIdx = 0, slot = 0;
+  const proj = new THREE.Vector3();
+
+  function placeChip(chip, arc) {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (mobile) {
+      chip.classList.add("pay-chip--dock");
+      chip.style.left = "16px";
+      chip.style.top = (140 + (slot++ % 3) * 52) + "px";
+      return;
+    }
+    proj.copy(arc.a).applyMatrix4(group.matrixWorld).project(camera);
+    let x = (proj.x + 1) / 2 * w, y = (1 - proj.y) / 2 * h;
+    const half = chip.offsetWidth / 2 + 20;
+    x = Math.max(half, Math.min(w - half, x));
+    y = Math.max(200, Math.min(h * 0.5, y));
+    chip.style.left = x + "px"; chip.style.top = y + "px";
+  }
+
+  function launch(arc) {
+    arc.start = payClock; arc.live = true; arc.landed = false; arc.line.visible = true;
+    const chip = document.createElement("div");
+    chip.className = "pay-chip";
+    chip.innerHTML = '<img src="https://api.iconify.design/logos/' + arc.p.m + '.svg" alt="" width="40" height="18">' +
+      '<span class="pay-amt">' + arc.p.amt + '</span><span class="pay-cur">' + arc.p.cur + ' → INR</span><span class="pay-st">' + METHOD[arc.p.m] + '</span>';
+    layer.appendChild(chip);
+    placeChip(chip, arc);
+    requestAnimationFrame(() => chip.classList.add("is-on"));
+    arc.chip = chip;
+  }
+
+  function land(arc) {
+    arc.landed = true;
+    uniforms.uHit.value = 1;
+    const chip = arc.chip; if (!chip) return;
+    chip.classList.add("is-done");
+    chip.querySelector(".pay-st").textContent = "✓ Paid";
+    setTimeout(() => chip.classList.remove("is-on"), 1300);
+    setTimeout(() => chip.remove(), 1900);
+    arc.chip = null;
+  }
+
+  function stepPayments(dt) {
+    payClock += dt;
+    uniforms.uHit.value *= Math.exp(-dt * 2.2);
+    if (payClock >= nextAt && prog < 0.35) {
+      const arc = arcs[payIdx++ % arcs.length];
+      if (!arc.live) launch(arc);
+      nextAt = payClock + GAP;
+    }
+    arcs.forEach((arc, i) => {
+      if (!arc.live) { headOn[i] = 0; return; }
+      const t = (payClock - arc.start) / FLY;
+      const e = t < 1 ? 1 - Math.pow(1 - t, 2.2) : t; // ease-out flight
+      arc.mt.uniforms.uHead.value = e;
+      if (t < 1) { bez(arc.a, arc.c, home3, e, proj); headPos.set([proj.x, proj.y, proj.z], i * 3); headOn[i] = 1; }
+      else headOn[i] = 0;
+      if (t >= 1 && !arc.landed) land(arc);
+      if (t >= 1.4) { arc.live = false; arc.line.visible = false; arc.mt.uniforms.uHead.value = -1; }
+    });
+    headGeo.attributes.position.needsUpdate = true;
+    headGeo.attributes.aOn.needsUpdate = true;
+    layer.style.opacity = String(Math.max(0, 1 - prog * 4));
+  }
+
   // run only while visible
   let visible = true, raf = 0, last = performance.now();
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }, { threshold: 0 });
@@ -249,6 +379,8 @@ function startGL() {
     const b = group.userData.base || { x: 0, y: 0 };
     group.rotation.x = -prog * 0.95;
     group.position.set(b.x, b.y + prog * (mobile ? 0.15 : 0.35), -prog * 0.6);
+    group.updateMatrixWorld();
+    stepPayments(dt);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
@@ -268,6 +400,9 @@ function startGL() {
     window.removeEventListener("blur", onLeave);
     if (st) st.kill();
     geo.dispose(); mat.dispose(); lineGeo.dispose(); lineMat.dispose(); cityGeo.dispose(); cityMat.dispose();
+    arcs.forEach((a) => { a.g.dispose(); a.mt.dispose(); });
+    headGeo.dispose(); headMat.dispose();
+    layer.remove();
     renderer.dispose();
     renderer.domElement.remove();
     host.classList.remove("is-live");
