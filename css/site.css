@@ -222,8 +222,8 @@ button { font: inherit; color: inherit; }
 .lit { margin: 0; font-size: clamp(28px, 3.9vw, 56px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 500; }
 .lit em { font-size: 1.05em; }
 .about__aside { display: flex; gap: 24px; align-items: center; max-width: 640px; }
-.about__aside img { width: 88px; height: 88px; border-radius: 999px; object-fit: cover; filter: grayscale(1); flex: none; transition: filter 0.5s; }
-.about__aside:hover img { filter: none; }
+/* full colour by default (no JS / reduced motion); site.js scrubs it from greyscale */
+.about__aside img { width: 88px; height: 88px; border-radius: 999px; object-fit: cover; flex: none; filter: saturate(1.25) contrast(1.08) brightness(1.06); }
 .about__aside p { margin: 0; color: var(--muted); }
 
 /* ---------- trajectory staircase ---------- */

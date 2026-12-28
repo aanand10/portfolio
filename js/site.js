@@ -237,6 +237,14 @@
       scrollTrigger: { trigger: el, start: "top 80%", end: "bottom 45%", scrub: true }
     });
   });
+  /* the portrait fills with colour in step with the paragraph */
+  var portrait = $(".about__aside img");
+  if (portrait) {
+    gsap.fromTo(portrait, { filter: "grayscale(1) saturate(1) contrast(1) brightness(0.9)" }, {
+      filter: "grayscale(0) saturate(1.25) contrast(1.08) brightness(1.06)", ease: "none",
+      scrollTrigger: { trigger: "[data-lit]", start: "top 80%", end: "bottom 45%", scrub: true }
+    });
+  }
 
   /* simple reveals */
   $$("[data-reveal]").forEach(function (el) {
