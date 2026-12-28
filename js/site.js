@@ -159,7 +159,7 @@
         var target = id === "#top" ? 0 : $(id);
         if (target === null) return;
         e.preventDefault();
-        lenis.scrollTo(target, { duration: 1.4, offset: 0 });
+        lenis.scrollTo(target, { duration: 1.4, easing: function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; } });
         if (id === "#main") $("#main").focus({ preventScroll: true });
       });
     });
@@ -205,7 +205,7 @@
     var words = splitWords(el);
     gsap.fromTo(words, { opacity: 0.16 }, {
       opacity: 1, ease: "none", stagger: 0.1,
-      scrollTrigger: { trigger: el, start: "top 80%", end: "bottom 45%", scrub: true }
+      scrollTrigger: { trigger: el, start: "top 80%", end: "bottom 45%", scrub: 0.5 }
     });
   });
   /* the portrait fills with colour in step with the paragraph */
@@ -213,17 +213,48 @@
   if (portrait) {
     gsap.fromTo(portrait, { filter: "grayscale(1) saturate(1) contrast(1) brightness(0.9)" }, {
       filter: "grayscale(0) saturate(1.25) contrast(1.08) brightness(1.06)", ease: "none",
-      scrollTrigger: { trigger: "[data-lit]", start: "top 80%", end: "bottom 45%", scrub: true }
+      scrollTrigger: { trigger: "[data-lit]", start: "top 80%", end: "bottom 45%", scrub: 0.5 }
     });
   }
 
-  /* simple reveals */
+  /* reveals: each block eases in as it arrives, neighbours slightly staggered */
   $$("[data-reveal]").forEach(function (el) {
-    gsap.from(el, { y: 40, autoAlpha: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+    gsap.from(el, { y: 28, autoAlpha: 0, duration: 1.1, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 90%", once: true } });
   });
-  gsap.from(".row, .links li, .stack__grid > div", {
-    y: 30, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.06,
-    scrollTrigger: { trigger: ".rows", start: "top 85%", once: true }
+  var items = $$(".facts > div, .row, .earlier__list li, .stack__grid > div, .links li");
+  gsap.set(items, { y: 24, opacity: 0 }); // opacity only, so links stay reachable by keyboard
+  ST.batch(items, {
+    start: "top 92%", once: true,
+    onEnter: function (batch) {
+      gsap.to(batch, { y: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.07, clearProps: "transform,opacity" });
+    }
+  });
+
+  /* experience rows open and close smoothly instead of snapping */
+  $$(".row").forEach(function (row) {
+    var body = $(".row__body", row), parts = $$(".row__lead, .row__cols > div, .chips", body), tl = null;
+    on($("summary", row), "click", function (e) {
+      e.preventDefault();
+      var opening = !row.open || row.classList.contains("is-closing");
+      var from = row.open ? body.offsetHeight : 0;
+      if (tl) tl.kill();
+      gsap.set(body, { clearProps: "height,paddingBottom,overflow" });
+      row.open = true;
+      row.classList.toggle("is-closing", !opening);
+      var full = body.offsetHeight, pad = parseFloat(getComputedStyle(body).paddingBottom);
+      tl = gsap.timeline({
+        onComplete: function () {
+          tl = null;
+          if (!opening) { row.open = false; row.classList.remove("is-closing"); }
+          gsap.set([body].concat(parts), { clearProps: "all" });
+          ST.refresh();
+        }
+      });
+      gsap.set(body, { overflow: "hidden" });
+      tl.fromTo(body, { height: from, paddingBottom: Math.min(pad, from) }, { height: opening ? full : 0, paddingBottom: opening ? pad : 0, duration: opening ? 0.7 : 0.5, ease: "power3.inOut" }, 0);
+      if (opening) tl.fromTo(parts, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out", stagger: 0.06 }, 0.2);
+      else tl.to(parts, { opacity: 0, duration: 0.25, ease: "power1.out" }, 0);
+    });
   });
 
   /* staircase draws itself, done once it is fully on screen (desktop); mobile list just fades in */
@@ -252,7 +283,7 @@
   gsap.from(".tenure__bar span", { scaleX: 0, duration: 1.1, ease: "expo.out", stagger: 0.2, scrollTrigger: { trigger: "[data-tenure]", start: "top 85%", once: true } });
 
   /* contact: orange panel wipes away as the finale arrives */
-  gsap.fromTo("[data-wipe]", { scaleY: 1 }, { scaleY: 0, ease: "power2.inOut", scrollTrigger: { trigger: ".contact", start: "top 95%", end: "top 35%", scrub: true } });
+  gsap.fromTo("[data-wipe]", { scaleY: 1 }, { scaleY: 0, ease: "power2.inOut", scrollTrigger: { trigger: ".contact", start: "top 95%", end: "top 35%", scrub: 0.5 } });
 
   /* mobile pill: section label */
   var pill = $("[data-pill]"), pillLabel = $("[data-pill-label]");
@@ -268,6 +299,52 @@
       });
     });
   }
+
+  /* map-marker cursor: exact dot, trailing ring, short label where it helps (mouse only) */
+  (function cursor() {
+    if (!fine || window.matchMedia("(forced-colors: active)").matches) return;
+    var el = document.createElement("div");
+    el.className = "cursor"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<div class="cursor__ring"><i></i></div><div class="cursor__dot"><i></i><span class="cursor__tag mono"></span></div>';
+    document.body.appendChild(el);
+    var ring = $(".cursor__ring", el), dot = $(".cursor__dot", el), tag = $(".cursor__tag", el);
+    var dx = gsap.quickSetter(dot, "x", "px"), dy = gsap.quickSetter(dot, "y", "px");
+    var rx = gsap.quickTo(ring, "x", { duration: 0.35, ease: "power3" }), ry = gsap.quickTo(ring, "y", { duration: 0.35, ease: "power3" });
+    var shown = false, under = null;
+
+    function label(t) {
+      var row = t.closest(".row summary");
+      if (row) { row = row.parentNode; return row.open && !row.classList.contains("is-closing") ? "Close" : "Open"; }
+      if (t.closest(".links a")) return t.closest("[aria-labelledby='writing-title'] .lists__col:first-child") ? "Read" : "Visit";
+      return "";
+    }
+    function update() {
+      var hit = under && under.closest("a, button, summary");
+      var text = hit ? label(under) : "";
+      el.classList.toggle("is-link", !!hit);
+      el.classList.toggle("is-btn", !!(hit && hit.matches(".btn")));
+      el.classList.toggle("has-tag", !!text);
+      if (text) tag.textContent = text; // keep the old word while the tag fades out
+    }
+    function hide() { shown = false; el.classList.remove("is-on", "is-down"); doc.classList.remove("has-cursor"); }
+
+    on(window, "pointermove", function (e) {
+      if (e.pointerType !== "mouse") { hide(); return; }
+      dx(e.clientX); dy(e.clientY);
+      el.classList.toggle("is-edge", e.clientX > window.innerWidth - 110);
+      if (!shown) {
+        shown = true; rx(e.clientX, e.clientX); ry(e.clientY, e.clientY); // start in place, no fly-in
+        el.classList.add("is-on"); doc.classList.add("has-cursor");
+      } else { rx(e.clientX); ry(e.clientY); }
+    }, { passive: true });
+    on(document, "pointerover", function (e) { under = e.target; update(); });
+    on(document, "click", function () { setTimeout(update, 0); });
+    on(window, "pointerdown", function () { el.classList.add("is-down"); });
+    on(window, "pointerup", function () { el.classList.remove("is-down"); });
+    on(doc, "mouseleave", hide);
+    on(window, "blur", hide);
+    cleanups.push(function () { hide(); el.remove(); });
+  })();
 
   /* re-measure once fonts and images settle */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ST.refresh(); });
