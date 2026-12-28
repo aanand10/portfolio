@@ -418,6 +418,26 @@ button { font: inherit; color: inherit; }
 .footer__links { display: flex; gap: 24px; }
 .footer a:hover { color: var(--signal); }
 
+/* ---------- cursor (built by site.js for mouse users only) ---------- */
+.has-cursor, .has-cursor * { cursor: none !important; }
+.cursor { position: fixed; inset: 0; z-index: 1000; pointer-events: none; opacity: 0; transition: opacity 0.2s; --c: var(--signal); }
+.cursor.is-on { opacity: 1; }
+.cursor__ring, .cursor__dot { position: absolute; left: 0; top: 0; }
+.cursor i { position: absolute; border-radius: 50%; transition: transform 0.35s var(--ease-out), background-color 0.25s, border-color 0.25s; }
+.cursor__dot i { left: -4px; top: -4px; width: 8px; height: 8px; background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); }
+.cursor__ring i { left: -24px; top: -24px; width: 48px; height: 48px; border: 1.5px solid rgba(237, 236, 230, 0.55); transform: scale(0.62); }
+.cursor.is-link .cursor__ring i { transform: scale(1); border-color: var(--signal); background: rgba(255, 90, 31, 0.1); }
+.cursor.is-btn { --c: var(--ink); }
+.cursor.is-btn .cursor__dot i { box-shadow: none; }
+.cursor.is-down .cursor__ring i { transform: scale(0.5); }
+.cursor__tag {
+  position: absolute; left: 20px; top: 16px; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  background: var(--signal); color: var(--ink); font-size: 11px; opacity: 0; transform: translate(-8px, -6px) scale(0.8); transform-origin: 0 0;
+  transition: opacity 0.2s, transform 0.35s var(--ease-out);
+}
+.cursor.is-edge .cursor__tag { left: auto; right: 20px; transform-origin: 100% 0; }
+.cursor.has-tag .cursor__tag { opacity: 1; transform: none; }
+
 /* ---------- mobile pill ---------- */
 .pill {
   position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 30; display: none;

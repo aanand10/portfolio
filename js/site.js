@@ -300,6 +300,52 @@
     });
   }
 
+  /* map-marker cursor: exact dot, trailing ring, short label where it helps (mouse only) */
+  (function cursor() {
+    if (!fine || window.matchMedia("(forced-colors: active)").matches) return;
+    var el = document.createElement("div");
+    el.className = "cursor"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<div class="cursor__ring"><i></i></div><div class="cursor__dot"><i></i><span class="cursor__tag mono"></span></div>';
+    document.body.appendChild(el);
+    var ring = $(".cursor__ring", el), dot = $(".cursor__dot", el), tag = $(".cursor__tag", el);
+    var dx = gsap.quickSetter(dot, "x", "px"), dy = gsap.quickSetter(dot, "y", "px");
+    var rx = gsap.quickTo(ring, "x", { duration: 0.35, ease: "power3" }), ry = gsap.quickTo(ring, "y", { duration: 0.35, ease: "power3" });
+    var shown = false, under = null;
+
+    function label(t) {
+      var row = t.closest(".row summary");
+      if (row) { row = row.parentNode; return row.open && !row.classList.contains("is-closing") ? "Close" : "Open"; }
+      if (t.closest(".links a")) return t.closest("[aria-labelledby='writing-title'] .lists__col:first-child") ? "Read" : "Visit";
+      return "";
+    }
+    function update() {
+      var hit = under && under.closest("a, button, summary");
+      var text = hit ? label(under) : "";
+      el.classList.toggle("is-link", !!hit);
+      el.classList.toggle("is-btn", !!(hit && hit.matches(".btn")));
+      el.classList.toggle("has-tag", !!text);
+      if (text) tag.textContent = text; // keep the old word while the tag fades out
+    }
+    function hide() { shown = false; el.classList.remove("is-on", "is-down"); doc.classList.remove("has-cursor"); }
+
+    on(window, "pointermove", function (e) {
+      if (e.pointerType !== "mouse") { hide(); return; }
+      dx(e.clientX); dy(e.clientY);
+      el.classList.toggle("is-edge", e.clientX > window.innerWidth - 110);
+      if (!shown) {
+        shown = true; rx(e.clientX, e.clientX); ry(e.clientY, e.clientY); // start in place, no fly-in
+        el.classList.add("is-on"); doc.classList.add("has-cursor");
+      } else { rx(e.clientX); ry(e.clientY); }
+    }, { passive: true });
+    on(document, "pointerover", function (e) { under = e.target; update(); });
+    on(document, "click", function () { setTimeout(update, 0); });
+    on(window, "pointerdown", function () { el.classList.add("is-down"); });
+    on(window, "pointerup", function () { el.classList.remove("is-down"); });
+    on(doc, "mouseleave", hide);
+    on(window, "blur", hide);
+    cleanups.push(function () { hide(); el.remove(); });
+  })();
+
   /* re-measure once fonts and images settle */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ST.refresh(); });
   on(window, "load", function () { ST.refresh(); });
