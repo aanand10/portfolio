@@ -207,7 +207,8 @@ button { font: inherit; color: inherit; }
 .marquee__track { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; font-size: clamp(22px, 3.4vw, 48px); font-weight: 500; letter-spacing: -0.03em; animation: marquee 32s linear infinite; }
 .marquee__track i { font-style: normal; color: var(--signal); font-size: 0.7em; }
 .marquee:hover .marquee__track { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(-50%); } }
+/* six identical copies; one loop moves by exactly one copy, so wide screens never see the end */
+@keyframes marquee { to { transform: translateX(calc(-100% / 6)); } }
 
 /* ---------- sections ---------- */
 .section { position: relative; isolation: isolate; padding: clamp(72px, 8vw, 116px) var(--pad); border-bottom: 1px solid var(--line); }
@@ -362,6 +363,11 @@ button { font: inherit; color: inherit; }
 .row__body .row__lead { max-width: 56ch; font-size: 18px; }
 .row__lead + .row__cols { margin-top: 32px; }
 .row__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; }
+.row__cols--more { margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
+.row__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 16px; line-height: 1.5; }
+.row__list li { position: relative; padding-left: 18px; max-width: 38ch; }
+.row__list li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--signal); }
+.row__list--wide li { max-width: 64ch; }
 .row__body .chips { margin-top: 32px; }
 
 .earlier { margin-top: 64px; display: grid; grid-template-columns: 1fr 3fr; gap: 24px; }
