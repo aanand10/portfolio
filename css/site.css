@@ -164,7 +164,8 @@ button { font: inherit; color: inherit; }
 /* simulated payment chips over the map */
 .pay-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.3s; }
 .pay-chip {
-  position: absolute; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  /* max-content: near the right edge, shrink-to-fit would squeeze the box and spill the text */
+  position: absolute; width: max-content; display: flex; align-items: center; gap: 10px; white-space: nowrap;
   padding: 7px 12px 7px 7px; border-radius: 12px; font-size: 13px; color: var(--bone);
   background: rgba(20, 20, 18, 0.82); border: 1px solid rgba(237, 236, 230, 0.14);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
@@ -192,7 +193,7 @@ button { font: inherit; color: inherit; }
 .eyebrow { margin: 0; color: var(--signal); display: flex; align-items: center; gap: 10px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); animation: pulse 2s infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.55); } 50% { box-shadow: 0 0 0 8px rgba(255, 90, 31, 0); } }
-.hero__title { margin: 0; font-weight: 600; font-size: clamp(56px, 12.4vw, 188px); line-height: 0.86; letter-spacing: -0.055em; }
+.hero__title { margin: 0; font-weight: 600; font-size: clamp(min(56px, 16.4vw), 12.4vw, 188px); line-height: 0.86; letter-spacing: -0.055em; }
 /* negative insets leave room for descenders and overhangs without affecting layout */
 .hero__line { display: block; clip-path: inset(-0.14em -0.1em -0.22em); padding-bottom: 0.04em; }
 .hero__word { display: inline-block; }

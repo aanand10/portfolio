@@ -314,7 +314,6 @@ function startGL() {
   function placeChip(chip, arc) {
     const w = host.clientWidth, h = host.clientHeight;
     if (mobile) {
-      chip.classList.add("pay-chip--dock");
       chip.style.left = "var(--pad)";
       chip.style.top = dock.top + "px";
       if (lastDock && lastDock !== chip && lastDock.isConnected) {
@@ -336,7 +335,8 @@ function startGL() {
     arc.start = payClock; arc.live = true; arc.landed = false; arc.line.visible = true;
     if (mobile && !dock.ok) { arc.chip = null; return; }
     const chip = document.createElement("div");
-    chip.className = "pay-chip";
+    // set before insertion, or the first layout read makes it slide in from the desktop position
+    chip.className = mobile ? "pay-chip pay-chip--dock" : "pay-chip";
     chip.innerHTML = '<img src="https://api.iconify.design/logos/' + arc.p.m + '.svg" alt="" width="40" height="18">' +
       '<span class="pay-amt">' + arc.p.amt + '</span><span class="pay-cur">' + arc.p.cur + ' → INR</span><span class="pay-st">' + METHOD[arc.p.m] + '</span>';
     layer.appendChild(chip);
