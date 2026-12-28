@@ -265,13 +265,9 @@ button { font: inherit; color: inherit; }
 .levelup { display: grid; grid-template-columns: 7fr 4fr; gap: clamp(32px, 6vw, 96px); padding-top: clamp(56px, 7vw, 80px); border-top: 1px solid var(--line); }
 .levelup__text { display: flex; flex-direction: column; gap: 36px; }
 .levelup__titles { display: flex; flex-direction: column; gap: 6px; }
-.levelup__old { font-size: clamp(26px, 3vw, 44px); letter-spacing: -0.03em; color: var(--faint); text-decoration: line-through; text-decoration-thickness: 2px; }
 .levelup__new { font-size: clamp(44px, 5.6vw, 80px); line-height: 0.95; letter-spacing: -0.045em; font-weight: 600; }
-.js .levelup__titles.is-armed .levelup__old,
 .js .levelup__titles.is-armed .levelup__new { transition: transform 0.9s var(--ease), opacity 0.9s var(--ease); }
-.js .levelup__titles.is-armed:not(.is-in) .levelup__old { transform: translateY(60%); opacity: 0.0; }
 .js .levelup__titles.is-armed:not(.is-in) .levelup__new { transform: translateY(40%); opacity: 0; }
-.js .levelup__titles.is-in .levelup__new { transition-delay: 0.25s; }
 .tenure { display: flex; flex-direction: column; gap: 12px; }
 .tenure__bar { display: flex; gap: 4px; height: 10px; }
 .tenure__bar span { border-radius: 2px; transform-origin: left; }
