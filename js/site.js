@@ -93,35 +93,6 @@
     on(window, "resize", function () { if (open && window.innerWidth > 900) set(false, false); });
   })();
 
-  /* ---------------- cursor image preview on work rows ---------------- */
-  (function preview() {
-    var img = $("[data-preview-img]");
-    if (!img || !fine) return;
-    var tx = 0, ty = 0, x = 0, y = 0, raf = 0, active = false;
-    function loop() {
-      x += (tx - x) * 0.18; y += (ty - y) * 0.18;
-      img.style.left = x + "px"; img.style.top = y + "px";
-      raf = active || Math.abs(tx - x) > 0.5 ? requestAnimationFrame(loop) : 0;
-    }
-    $$("[data-preview]").forEach(function (row) {
-      var sum = $("summary", row);
-      on(sum, "pointerenter", function (e) {
-        if (row.open) return;
-        img.src = row.getAttribute("data-preview");
-        tx = x = e.clientX + 140; ty = y = e.clientY;
-        active = true; img.classList.add("is-on");
-        if (!raf) raf = requestAnimationFrame(loop);
-      });
-      on(sum, "pointermove", function (e) { tx = e.clientX + 140; ty = e.clientY; });
-      on(sum, "pointerleave", function () { active = false; img.classList.remove("is-on"); });
-      on(row, "toggle", function () { if (row.open) { active = false; img.classList.remove("is-on"); } });
-    });
-    function hide() { active = false; img.classList.remove("is-on"); }
-    on(window, "blur", hide);
-    on(window, "scroll", hide, { passive: true });
-    on(window, "wheel", hide, { passive: true });
-  })();
-
   /* ---------------- magnetic buttons ---------------- */
   if (fine && !reduce) {
     $$("[data-magnetic]").forEach(function (el) {
