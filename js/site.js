@@ -197,7 +197,7 @@
   /* preloader → hero intro */
   var heroTl = gsap.timeline({ paused: true });
   heroTl
-    .from(".hero__word", { yPercent: 110, duration: 1.2, ease: "expo.out", stagger: 0.12 })
+    .from(".hero__word", { yPercent: 150, duration: 1.2, ease: "expo.out", stagger: 0.12 })
     .from("[data-hero-fade]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.35)
     .from(".hero__meta, .nav", { autoAlpha: 0, duration: 0.8, ease: "power2.out" }, 0.5);
 
@@ -224,7 +224,7 @@
     var words = splitWords(el);
     if (!words.length) return;
     gsap.from(words, {
-      yPercent: 110, duration: 1, ease: "expo.out", stagger: 0.05,
+      yPercent: 150, duration: 1, ease: "expo.out", stagger: 0.05,
       scrollTrigger: { trigger: el, start: "top 85%", once: true }
     });
   });

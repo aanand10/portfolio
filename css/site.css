@@ -119,7 +119,7 @@ button { font: inherit; color: inherit; }
 .menu.is-open { clip-path: circle(150% at calc(100% - 44px) 44px); }
 .menu__links { display: flex; flex-direction: column; }
 .menu__links a { display: flex; align-items: baseline; gap: 14px; padding: 6px 0; border-bottom: 1px solid rgba(11, 11, 10, 0.2); overflow: hidden; }
-.menu__word { display: inline-block; font-size: clamp(48px, 15vw, 72px); line-height: 1.02; letter-spacing: -0.05em; font-weight: 600; transform: translateY(105%); transition: transform 0.7s var(--ease-out); }
+.menu__word { display: inline-block; font-size: clamp(48px, 15vw, 72px); line-height: 1.02; letter-spacing: -0.05em; font-weight: 600; padding-bottom: 0.14em; margin-bottom: -0.06em; transform: translateY(115%); transition: transform 0.7s var(--ease-out); }
 .menu__word.serif { font-weight: 400; letter-spacing: -0.02em; }
 .menu.is-open .menu__word { transform: none; }
 .menu.is-open a:nth-child(1) .menu__word { transition-delay: 0.3s; }
@@ -190,7 +190,8 @@ button { font: inherit; color: inherit; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); animation: pulse 2s infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.55); } 50% { box-shadow: 0 0 0 8px rgba(255, 90, 31, 0); } }
 .hero__title { margin: 0; font-weight: 600; font-size: clamp(56px, 12.4vw, 188px); line-height: 0.86; letter-spacing: -0.055em; }
-.hero__line { display: block; overflow: hidden; padding-bottom: 0.04em; }
+/* negative insets leave room for descenders and overhangs without affecting layout */
+.hero__line { display: block; clip-path: inset(-0.14em -0.1em -0.22em); padding-bottom: 0.04em; }
 .hero__word { display: inline-block; }
 .hero__word.serif { font-size: 1.12em; letter-spacing: -0.02em; }
 .hero__row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px 32px; flex-wrap: wrap; }
@@ -213,7 +214,7 @@ button { font: inherit; color: inherit; }
 
 /* split words */
 .split-vis { display: inline; }
-.w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.w { display: inline-block; clip-path: inset(-0.1em -0.1em -0.16em); vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 .wi { display: inline-block; }
 
 /* about */
