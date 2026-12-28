@@ -4,7 +4,7 @@ Welcome to my personal portfolio site! This is a space where I showcase my proje
 
 ## Website
 
-Visit the portfolio here: [www.anandsuryawanshi.in](https://www.anandsuryawanshi.in)
+Visit the portfolio here: [aanand10.github.io/portfolio](https://aanand10.github.io/portfolio/)
 
 ## About
 
