@@ -339,6 +339,9 @@ button { font: inherit; color: inherit; }
 .row__yr { text-align: right; }
 .row__name { font-size: clamp(40px, 5.4vw, 76px); line-height: 1; letter-spacing: -0.045em; font-weight: 500; transition: transform 0.5s var(--ease-out); }
 .row summary:hover .row__name { transform: translateX(12px); }
+.row__logo { display: inline-block; width: 0.68em; height: 0.68em; margin-left: 0.28em; vertical-align: -0.04em; border-radius: 0.16em; object-fit: cover; transition: transform 0.5s var(--ease-out); }
+.row__logo--pad { padding: 0.09em; background: #fff; object-fit: contain; }
+.row summary:hover .row__logo { transform: rotate(-6deg) scale(1.06); }
 .row__role { font-size: 16px; color: var(--soft); }
 .row__plus { position: relative; width: 18px; height: 18px; justify-self: end; }
 .row__plus::before, .row__plus::after { content: ""; position: absolute; left: 0; top: 8px; width: 18px; height: 1.5px; background: currentColor; transition: transform 0.4s var(--ease); }
