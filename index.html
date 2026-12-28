@@ -132,7 +132,15 @@
 
     <!-- ============ ABOUT ============ -->
     <section class="section about" id="about" aria-labelledby="about-title" data-section="About">
-      <h2 class="label mono" id="about-title">(01) About</h2>
+      <div class="about__side">
+        <h2 class="label mono" id="about-title">(01) About</h2>
+        <dl class="facts" data-reveal>
+          <div><dt class="mono">Based</dt><dd>Bengaluru, India</dd></div>
+          <div><dt class="mono">Now</dt><dd>Razorpay, Cross Border</dd></div>
+          <div><dt class="mono">Before</dt><dd>Indrones, Sort-ed</dd></div>
+          <div><dt class="mono">Award</dt><dd>Razorpay Achiever 2025</dd></div>
+        </dl>
+      </div>
       <div class="about__body">
         <p class="lit" data-lit>Five years of shipping frontends — from a startup's first landing page in Nashik, to <em class="serif">3D point-cloud tools</em> for drone surveys, to cross-border <span class="accent">checkout at Razorpay.</span></p>
         <div class="about__aside" data-reveal>
@@ -198,10 +206,10 @@
       </div>
 
       <div class="levelup">
+        <p class="levelup__tab mono"><span class="dot" aria-hidden="true"></span>Latest promotion</p>
         <div class="levelup__text">
           <p class="label mono">Razorpay · Cross Border team</p>
           <div class="levelup__titles" data-roll>
-            <span class="levelup__old">Frontend Engineer</span>
             <span class="levelup__new">Senior <em class="serif accent">Frontend</em> Engineer</span>
           </div>
           <div class="tenure" data-tenure>
@@ -233,7 +241,7 @@
       </div>
 
       <div class="rows">
-        <details class="row" data-preview="images/award-stage.jpg">
+        <details class="row" data-preview="images/award-stage.jpg" open>
           <summary>
             <span class="row__n mono">01</span>
             <span class="row__name">Razorpay</span>
@@ -242,12 +250,36 @@
             <span class="row__plus" aria-hidden="true"></span>
           </summary>
           <div class="row__body">
-            <ul>
-              <li>Building and optimizing high-scale payment experiences across Checkout and the Merchant Dashboard for cross-border merchants.</li>
-              <li>Working with product, design and backend teams to ship reliable, accessible UI at Razorpay scale.</li>
-              <li>Razorpay Achiever award, 2025. Promoted from Frontend Engineer to Senior Frontend Engineer in October 2026.</li>
-            </ul>
-            <p class="row__tags mono">TypeScript · React · Payments</p>
+            <div class="row__cols">
+              <div>
+                <h3>Wallets &amp; one-tap payments</h3>
+                <p class="mono">Checkout · iOS SDK · S2S</p>
+                <ul>
+                  <li>Contributed to Apple Pay across Checkout, the iOS SDK and server-to-server flows.</li>
+                  <li>Built the Google Pay integration end to end.</li>
+                  <li>Tuned both for low-latency rendering and reliability in critical transaction flows.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>International checkout</h3>
+                <p class="mono">Checkout · Dashboard · Onboarding</p>
+                <ul>
+                  <li>Faster international checkout through better currency conversion and shorter payment journeys.</li>
+                  <li>High-scale payment experiences that hold up under heavy concurrent traffic.</li>
+                  <li>Shipped with product, design, backend and platform teams.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Quality &amp; observability</h3>
+                <p class="mono">Unit · E2E · Monitoring</p>
+                <ul>
+                  <li>Unit and end-to-end testing that cut production regressions.</li>
+                  <li>Better logging, monitoring and alerting, so production issues are found and fixed faster.</li>
+                  <li>Razorpay Achiever award, 2025. Promoted to Senior in October 2026.</li>
+                </ul>
+              </div>
+            </div>
+            <p class="row__tags mono">TypeScript · React · Apple Pay · Google Pay · Cross-border payments</p>
           </div>
         </details>
 
@@ -330,10 +362,10 @@
         <p class="label mono">(04)</p>
       </div>
       <div class="stack__grid" data-reveal>
-        <div><h3 class="mono">Frontend</h3><p>JavaScript, TypeScript, React, Redux, Zustand, Svelte, HTML, CSS, SASS, Tailwind, MUI, 11ty</p></div>
-        <div><h3 class="mono">Geospatial</h3><p>Cesium.js, Leaflet.js, Potree</p></div>
-        <div><h3 class="mono">Backend &amp; cloud</h3><p>Node.js, Express, Puppeteer, AWS Amplify, AWS SDK, S3, DynamoDB</p></div>
-        <div><h3 class="mono">Testing &amp; tools</h3><p>Jest, Vitest, Playwright, Git, Jira, Cursor, Claude, Copilot</p></div>
+        <div><h3 class="mono">Frontend</h3><ul class="chips"><li>JavaScript</li><li>TypeScript</li><li>React</li><li>Redux</li><li>Zustand</li><li>Svelte</li><li>HTML</li><li>CSS</li><li>SASS</li><li>Tailwind</li><li>MUI</li><li>11ty</li></ul></div>
+        <div><h3 class="mono">Geospatial</h3><ul class="chips"><li>Cesium.js</li><li>Leaflet.js</li><li>Potree</li></ul></div>
+        <div><h3 class="mono">Backend &amp; cloud</h3><ul class="chips"><li>Node.js</li><li>Express</li><li>Puppeteer</li><li>AWS Amplify</li><li>AWS SDK</li><li>S3</li><li>DynamoDB</li></ul></div>
+        <div><h3 class="mono">Testing &amp; tools</h3><ul class="chips"><li>Jest</li><li>Vitest</li><li>Playwright</li><li>Git</li><li>Jira</li><li>Cursor</li><li>Claude</li><li>Copilot</li></ul></div>
       </div>
     </section>
 
@@ -350,9 +382,9 @@
       <div class="lists__col">
         <h2 class="label mono">(06) Side projects</h2>
         <ul class="links">
-          <li><a href="https://bosleo.vercel.app/" target="_blank" rel="noopener"><span class="mono">React · Tailwind · Vercel</span><span class="links__t">MovieBox</span><span class="links__a" aria-hidden="true">↗</span></a></li>
-          <li><a href="https://eatsy10.web.app/rainbow" target="_blank" rel="noopener"><span class="mono">React · Firebase</span><span class="links__t">Digital menu card</span><span class="links__a" aria-hidden="true">↗</span></a></li>
-          <li><a href="https://sort-ed.in/" target="_blank" rel="noopener"><span class="mono">HTML · CSS · JS</span><span class="links__t">Sort-ed landing &amp; pre-register</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://aanand10.github.io/knowledge-tracker/" target="_blank" rel="noopener"><span class="mono">Oct 2026 · Svelte 5 · TypeScript · Supabase</span><span class="links__t">Recall</span><span class="links__d">Interview prep with spaced repetition. Notes live in GitHub, progress syncs across devices.</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/aanand10/drip-outfit" target="_blank" rel="noopener"><span class="mono">Oct 2026 · Next.js 16 · React 19 · TanStack Query</span><span class="links__t">DRIP — complete the look</span><span class="links__d">Pick an occasion and a budget, get a full outfit that fits both. 116 real products, 34 tests.</span><span class="links__a" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://eatsy10.web.app/rainbow" target="_blank" rel="noopener"><span class="mono">2022 · React · Firebase</span><span class="links__t">Digital menu card</span><span class="links__d">A café menu that opens in the browser.</span><span class="links__a" aria-hidden="true">↗</span></a></li>
         </ul>
       </div>
     </section>
@@ -360,6 +392,7 @@
     <!-- ============ CONTACT ============ -->
     <section class="contact" id="contact" aria-labelledby="contact-title" data-section="Contact">
       <div class="contact__wipe" aria-hidden="true" data-wipe></div>
+      <p class="contact__pin mono" aria-hidden="true"><span class="dot"></span>Bengaluru · 12.93°N 77.61°E</p>
       <p class="label mono">(07) Contact</p>
       <h2 class="contact__title" id="contact-title" data-split>Let's build <em class="serif accent">something.</em></h2>
       <div class="contact__mail">

@@ -197,7 +197,7 @@
   /* preloader → hero intro */
   var heroTl = gsap.timeline({ paused: true });
   heroTl
-    .from(".hero__word", { yPercent: 110, duration: 1.2, ease: "expo.out", stagger: 0.12 })
+    .from(".hero__word", { yPercent: 150, duration: 1.2, ease: "expo.out", stagger: 0.12 })
     .from("[data-hero-fade]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.35)
     .from(".hero__meta, .nav", { autoAlpha: 0, duration: 0.8, ease: "power2.out" }, 0.5);
 
@@ -224,7 +224,7 @@
     var words = splitWords(el);
     if (!words.length) return;
     gsap.from(words, {
-      yPercent: 110, duration: 1, ease: "expo.out", stagger: 0.05,
+      yPercent: 150, duration: 1, ease: "expo.out", stagger: 0.05,
       scrollTrigger: { trigger: el, start: "top 85%", once: true }
     });
   });
@@ -255,15 +255,16 @@
     scrollTrigger: { trigger: ".rows", start: "top 85%", once: true }
   });
 
-  /* staircase draws itself (desktop); mobile list just fades in */
+  /* staircase draws itself, done once it is fully on screen (desktop); mobile list just fades in */
   var mm = gsap.matchMedia();
   cleanups.push(function () { mm.revert(); });
   mm.add("(min-width: 901px)", function () {
       var steps = $$(".step");
-      var tl = gsap.timeline({ scrollTrigger: { trigger: "[data-stairs]", start: "top 75%", end: "bottom 55%", scrub: 0.6 } });
+      var tl = gsap.timeline({ scrollTrigger: { trigger: "[data-stairs]", start: "top 92%", end: "bottom bottom", scrub: 0.4 } });
       steps.forEach(function (s, i) {
         var line = $(".step__line", s), bits = $$(".step__notes, .step__meta, .step__pulse", s);
-        tl.from(line, { scaleX: 0, duration: 1, ease: "none" })
+        tl.from(s, { autoAlpha: 0, duration: 0.15 })
+          .from(line, { scaleX: 0, duration: 1, ease: "none" }, "<")
           .from(bits, { autoAlpha: 0, y: 12, duration: 0.5, stagger: 0.1 }, "<0.3");
       });
       tl.from(".stairs__axis", { autoAlpha: 0, duration: 0.5 }, 0);
