@@ -255,13 +255,13 @@ button { font: inherit; color: inherit; }
   bottom: calc(var(--lvl) * 110px + 90px);
 }
 .step__line { display: block; position: relative; height: 2px; background: var(--bone); transform-origin: left; }
-/* dots fill the area under each step, down to the axis */
+/* dots fill the area under each step, starting below its label, down to the axis */
 .step__line::after {
   content: ""; position: absolute; left: 0; right: 0; top: 2px; height: calc(var(--lvl) * 110px + 88px); z-index: -1; pointer-events: none;
   background: var(--dots) 0 0 / 14px 14px;
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.15), #000); mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.15), #000);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 66px, #000 130px); mask-image: linear-gradient(to bottom, transparent 66px, #000 130px);
 }
-.step--now .step__line::after { background-image: radial-gradient(circle, rgba(255, 90, 31, 0.7) 1px, transparent 1.4px); }
+.step--now .step__line::after { -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.15), #000); mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.15), #000); background-image: radial-gradient(circle, rgba(255, 90, 31, 0.7) 1px, transparent 1.4px); }
 .step::before {
   content: ""; position: absolute; left: 0; top: 0; height: 110px; width: 0;
   border-left: 1px dashed rgba(237, 236, 230, 0.35);
@@ -269,19 +269,19 @@ button { font: inherit; color: inherit; }
 .step:first-child::before { display: none; }
 .step::after { content: ""; position: absolute; left: -3px; top: -2.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--bone); }
 .step__notes {
-  position: absolute; left: 0; bottom: calc(100% + 16px); width: max-content; max-width: 340px;
+  position: absolute; left: 16px; bottom: calc(100% + 16px); width: max-content; max-width: min(340px, 100% - 26px);
   display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--soft);
 }
 .step__notes b { color: var(--bone); font-weight: 600; }
 .step__notes .accent b { color: var(--signal); }
 .step__notes .mono { font-size: 11px; color: var(--muted); }
-.step__meta { position: absolute; left: 0; top: 16px; width: max-content; display: flex; flex-direction: column; gap: 4px; }
+.step__meta { position: absolute; left: 16px; top: 16px; width: max-content; max-width: calc(100% - 26px); display: flex; flex-direction: column; gap: 4px; }
 .step__meta strong { font-size: 18px; font-weight: 500; }
 .step__meta .mono { font-size: 11px; color: var(--muted); }
 .step--now .step__line { background: var(--signal); }
 .step--now::before { border-color: var(--signal); }
 .step--now::after { background: var(--signal); }
-.step--now .step__notes { left: auto; right: 0; align-items: flex-end; text-align: right; }
+.step--now .step__notes { left: auto; right: 0; max-width: none; align-items: flex-end; text-align: right; }
 .step__now-title { font-size: clamp(22px, 2.2vw, 30px); font-weight: 600; letter-spacing: -0.03em; color: var(--bone); }
 .step__pulse { position: absolute; right: -7px; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--signal); animation: pulse 2s infinite; }
 .tag { align-self: flex-start; background: var(--signal); color: var(--ink) !important; padding: 5px 10px; border-radius: 999px; font-size: 11px; }
@@ -375,12 +375,10 @@ button { font: inherit; color: inherit; }
 .stack__grid > div { display: grid; grid-template-columns: 1fr 3fr; gap: 14px 24px; align-items: baseline; padding: 22px 0; border-top: 1px solid var(--line); }
 .stack__grid h3 { margin: 0; color: var(--signal); font-weight: 400; }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.chips li { padding: 8px 16px; border: 1px solid rgba(237, 236, 230, 0.2); border-radius: 999px; font-size: 16px; color: var(--soft); background: var(--ink); transition: color 0.3s, border-color 0.3s; }
-.chips--sm li { padding: 5px 12px; font-size: 13px; color: var(--muted); }
-/* toolkit: daily tools are chips, the rest stay as quiet text */
-.stack__grid .chips { align-items: center; }
-.stack__grid .chips li:not(.is-core) { padding-inline: 4px; border-color: transparent; color: var(--muted); }
-.chips li:hover { color: var(--signal); border-color: var(--signal); }
+.chips li { padding: 5px 12px; border: 1px solid rgba(237, 236, 230, 0.2); border-radius: 999px; font-size: 13px; color: var(--muted); }
+/* toolkit: aligned columns, main tools first and brighter */
+.tools { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 24px; font-size: 17px; color: var(--muted); }
+.tools .is-core { color: var(--bone); font-weight: 500; }
 
 /* ---------- lists (writing + projects) ---------- */
 .lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(40px, 6vw, 96px); }
@@ -451,6 +449,10 @@ button { font: inherit; color: inherit; }
 .pill__cta { padding: 12px 18px; border-radius: 999px; background: var(--signal); color: var(--ink); font-weight: 600; font-size: 14px; }
 
 /* ---------- responsive ---------- */
+@media (max-width: 1400px) {
+  /* labels wrap to two lines here, so the dots start lower */
+  .step:not(.step--now) .step__line::after { -webkit-mask-image: linear-gradient(to bottom, transparent 84px, #000 140px); mask-image: linear-gradient(to bottom, transparent 84px, #000 140px); }
+}
 @media (max-width: 1100px) {
   .row summary { grid-template-columns: 52px 1fr 130px 30px; }
   .row__body { padding-left: 68px; }
@@ -488,7 +490,7 @@ button { font: inherit; color: inherit; }
   .step__notes .accent { border-color: rgba(255, 90, 31, 0.5) !important; }
   .step--now .step__notes { flex-direction: column; order: 1; }
   .step--now .tag { align-self: flex-start; }
-  .step__meta { position: static; order: 1; width: auto; }
+  .step__meta { position: static; order: 1; width: auto; max-width: none; }
   .step__pulse { left: -7px; right: auto; top: 4px; }
 
   .row summary { grid-template-columns: auto 1fr auto; gap: 6px 16px; }
@@ -505,7 +507,7 @@ button { font: inherit; color: inherit; }
 }
 
 @media (max-width: 560px) {
-  .chips li { padding: 6px 12px; font-size: 14px; }
+  .tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; font-size: 14px; }
   .earlier__list li { grid-template-columns: 1fr auto; }
   .earlier__list li span:nth-child(2) { grid-column: 1; grid-row: 2; font-size: 13px; }
   .earlier__list .mono { grid-column: 2; grid-row: 1 / span 2; }
