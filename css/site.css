@@ -12,6 +12,7 @@
   --line: rgba(237, 236, 230, 0.12);
   --signal: #ff5a1f;
   --pad: clamp(20px, 3.4vw, 48px);
+  --raised: #141412;
   --dots: radial-gradient(circle, rgba(237, 236, 230, 0.26) 1px, transparent 1.4px);
   --measure: 1200px; /* reading sections; hero, staircase and contact stay full width */
   --sans: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -288,7 +289,18 @@ button { font: inherit; color: inherit; }
 .stairs__axis span { position: absolute; left: calc(var(--t) * 1%); top: 10px; padding-left: 6px; border-left: 1px solid rgba(237, 236, 230, 0.25); font-size: 11px; color: var(--muted); }
 
 /* level-up */
-.levelup { display: grid; grid-template-columns: 7fr 4fr; gap: clamp(32px, 6vw, 96px); padding-top: clamp(56px, 7vw, 80px); border-top: 1px solid var(--line); max-width: var(--measure); margin-inline: auto; }
+.levelup { display: grid; grid-template-columns: 7fr 4fr; gap: clamp(32px, 6vw, 96px); position: relative; padding-block: clamp(80px, 8vw, 116px); max-width: var(--measure); margin-inline: auto; }
+/* full-bleed band that separates the promotion from the timeline above */
+.trajectory { padding-bottom: 0; }
+.levelup::before {
+  content: ""; position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--signal) 50%, transparent) top / 100% 1px no-repeat, var(--raised);
+}
+.levelup__tab {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); margin: 0; white-space: nowrap;
+  display: flex; align-items: center; gap: 10px; padding: 9px 18px; border-radius: 999px;
+  border: 1px solid var(--signal); background: var(--ink); color: var(--signal); font-size: 11px;
+}
 .levelup__text { display: flex; flex-direction: column; gap: 36px; }
 .levelup__titles { display: flex; flex-direction: column; gap: 6px; }
 .levelup__new { font-size: clamp(44px, 5.6vw, 80px); line-height: 0.95; letter-spacing: -0.045em; font-weight: 600; }
