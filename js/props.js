@@ -1,4 +1,4 @@
-/* The opener's 3D objects: ball, bank card, map with a pin, switch. opener.js imports this only
+/* The opener's 3D objects: ball, bank card, pop-up map, switch. opener.js imports this only
    when the opener plays, and draws the result onto its own canvas. The card number is dots only. */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
@@ -84,6 +84,8 @@ const rear = () => canvas(CW, CH, (g, w, h) => {
 
 /* ---------- street map: a drawn, simplified Bengaluru ---------- */
 const MW = 1280, MH = 860;
+const ROUTE = [[-20, 830], [380, 640], [640, 430], [1300, 560]]; // the main road
+const along = (t) => [0, 1].map((k) => (1 - t) ** 3 * ROUTE[0][k] + 3 * (1 - t) ** 2 * t * ROUTE[1][k] + 3 * (1 - t) * t * t * ROUTE[2][k] + t ** 3 * ROUTE[3][k]);
 const streets = () => canvas(MW, MH, (g, w, h) => {
   g.fillStyle = "#efe8d8"; g.fillRect(0, 0, w, h);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -133,8 +135,10 @@ export function createProps(px) {
     card.add(f, b);
   }
 
-  /* paper map with a pin in it */
-  const map = new THREE.Group(), pin = new THREE.Group(), PANELS = 4, PW = 0.5, PD = 1.34;
+  /* paper map with a pop-up city */
+  const FLAT = 0.1, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Z = new THREE.Vector3();
+  let houses, trees, route; const plan = [], grove = [];
+  const map = new THREE.Group(), PANELS = 4, PW = 0.5, PD = 1.34;
   const paperGeo = new THREE.PlaneGeometry(1, 1, PANELS, 1).toNonIndexed();
   const paper = mesh(paperGeo, new THREE.MeshStandardMaterial({ map: tex(streets(), true), roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.55 }));
   const cols = Array.from(paperGeo.attributes.position.array).filter((_, i) => i % 3 === 0).map((v) => Math.round((v + 0.5) * PANELS));
@@ -143,14 +147,46 @@ export function createProps(px) {
     p.needsUpdate = true; paperGeo.computeVertexNormals();
   }
   {
-    const pts = [], R = 0.27, L = 0.8; // teardrop: tip at the origin, head on top
-    const a0 = Math.asin(R / (L - 0.02)); // where the straight sides touch the round head
-    pts.push(new THREE.Vector2(0.0001, 0), new THREE.Vector2(0.012, 0.012));
-    for (let k = 0; k <= 40; k++) { const t = mix(-a0, Math.PI / 2, k / 40); pts.push(new THREE.Vector2(Math.max(0.0001, Math.cos(t) * R), L + Math.sin(t) * R)); }
-    pin.add(mesh(new THREE.LatheGeometry(pts, 72), orange));
-    const eye = mesh(new THREE.SphereGeometry(0.135, 48, 32), gloss({ color: "#f4f0e8" }), false, false); eye.position.set(0, L, 0.185); eye.scale.z = 0.8; pin.add(eye);
-    const collar = mesh(new THREE.TorusGeometry(0.135, 0.016, 16, 64), gloss({ color: "#c23a0a" }), false, false); collar.position.set(0, L, 0.232); pin.add(collar);
     map.add(paper);
+    buildCity();
+  }
+
+  /* what pops up out of the paper: buildings, trees, the route */
+  function height(px, a) { const c = px / MW * PANELS, f = c - Math.floor(c); return PW * Math.sin(a) * (Math.floor(c) % 2 ? 1 - f : f); }
+  function place(px, py, a) { return [(px / MW - 0.5) * PANELS * PW * Math.cos(a), (0.5 - py / MH) * PD, height(px, a)]; }
+  function buildCity() {
+    const g = paper.material.map.image.getContext("2d"), data = g.getImageData(0, 0, MW, MH).data, end = along(0.6); // tallest around here
+    const at = (x, y) => { const i = (Math.round(y) * MW + Math.round(x)) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+    // land is beige; anything whiter, greener or bluer is a road, park or lake
+    const land = (x, y) => { const [r, gr, b] = at(x, y); return r > 210 && r < 233 && r - b > 18 && r - b < 38 && gr < r; };
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let tries = 0; tries < 5000 && plan.length < 95; tries++) {
+      const w = 34 + rnd() * 36, d = 30 + rnd() * 34, x = 70 + rnd() * (MW - 140), y = 70 + rnd() * (MH - 140), far = Math.hypot(x - end[0], (y - end[1]) * 1.1);
+      if (Math.abs(x - 640) < 225 && y > 550 && y < 720) continue; // keep the name clear
+      if (![[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].every(([i, j]) => land(x + i * w * 0.46, y + j * d * 0.46))) continue;
+      if (plan.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 6 && Math.abs(p.y - y) < (p.d + d) / 2 + 6)) continue;
+      const tall = Math.exp(-Math.pow(far / 330, 2));
+      plan.push({ x, y, w, d, far, h: (0.06 + rnd() * 0.1 + tall * rnd() * 0.42) * (y > 700 && Math.abs(x - 640) < 320 ? 0.2 : y > end[1] ? 0.55 : 1) });
+    }
+    const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0, 0.5);
+    const windows = tex(canvas(64, 64, (c) => { c.fillStyle = "#fff"; c.fillRect(0, 0, 64, 64); c.fillStyle = "#a3a6ad"; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) c.fillRect(6 + i * 15, 6 + j * 15, 7, 8); }), true);
+    const wall = new THREE.MeshStandardMaterial({ map: windows, roughness: 0.55, envMapIntensity: 1.7 }), roof = new THREE.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: 0.6 });
+    houses = new THREE.InstancedMesh(box, [wall, wall, wall, wall, roof, roof], plan.length);
+    plan.forEach((p, i) => houses.setColorAt(i, new THREE.Color(i % 9 === 4 ? "#ff6a30" : ["#e6dfd2", "#cfc8bb", "#dcd2c0", "#bfc3c6"][i % 4])));
+    for (let i = 0; i < 400 && grove.length < 26; i++) { const x = 250 + rnd() * 860, y = 190 + rnd() * 560, [r, gr] = at(x, y); if (gr > r + 20 && gr > 190 && Math.hypot(x - 396, y - 320) > 26) grove.push({ x, y, far: Math.hypot(x - end[0], y - end[1]), s: 0.026 + rnd() * 0.018 }); }
+    const crown = new THREE.IcosahedronGeometry(1, 2); crown.translate(0, 0, 1.1);
+    trees = new THREE.InstancedMesh(crown, new THREE.MeshStandardMaterial({ color: "#5f9447", roughness: 0.85, envMapIntensity: 0.5 }), grove.length);
+    [houses, trees].forEach((o) => { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; });
+    const pts = []; for (let k = 0; k <= 60; k++) pts.push(new THREE.Vector3(...place(...along(mix(0.03, 0.97, k / 60)), FLAT)).add(new THREE.Vector3(0, 0, 0.016)));
+    route = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.017, 10), new THREE.MeshStandardMaterial({ color: "#ff4a0a", emissive: "#ff4a0a", emissiveIntensity: 0.6, roughness: 0.4 }), false, false);
+    map.add(houses, trees, route);
+  }
+  function city(act, a) {
+    const grow = (far) => { const t = part(act, 0.24 + far / 900 * 0.2, 0.52 + far / 900 * 0.2); return t ? back(t) : 0; };
+    plan.forEach((p, i) => { const g = Math.max(0.0001, grow(p.far)); houses.setMatrixAt(i, M4.compose(V.set(...place(p.x, p.y, a)), Q, Z.set(p.w / MW * PANELS * PW, p.d / MH * PD, p.h * g))); });
+    grove.forEach((p, i) => { const g = Math.max(0.0001, grow(p.far)) * p.s; V.set(...place(p.x, p.y, a)); trees.setMatrixAt(i, M4.compose(V, Q, Z.set(g, g, g))); });
+    houses.instanceMatrix.needsUpdate = trees.instanceMatrix.needsUpdate = true;
+    route.geometry.setDrawRange(0, Math.floor(160 * ease(part(act, 0.36, 0.82))) * 60);
   }
 
   /* switch */
@@ -164,7 +200,7 @@ export function createProps(px) {
     const k = mesh(new THREE.LatheGeometry(new THREE.SplineCurve(p.slice().reverse()).getPoints(60), 72), gloss({ color: "#bdb8af", roughness: 0.35, envMapIntensity: 0.6 })); k.rotation.x = Math.PI / 2; knob.add(k);
   }
 
-  const objects = [card, new THREE.Group().add(map, pin), sw];
+  const objects = [card, map, sw];
   scene.add(ball, ...objects);
   const grey = new THREE.Color("#4a4640"), hot = new THREE.Color("#ff4a0a");
 
@@ -175,11 +211,9 @@ export function createProps(px) {
     if (i === 0) { // flicks round once, then drifts so the light slides over it
       const s = 1 - Math.pow(1 - part(act, 0, 0.62), 3);
       card.rotation.set(-0.16 + 0.1 * act, -0.5 + s * Math.PI * 2 + act * 0.22, 0.13 - 0.04 * act); card.position.z = Math.sin(Math.PI * part(act, 0, 0.6)) * 0.35;
-    } else if (i === 1) { // the map opens, the pin drops in and wobbles
-      const o = back(part(act, 0, 0.42)), drop = part(act, 0.2, 0.5), sit = part(act, 0.5, 1);
-      fold(mix(1.35, 0.17, Math.min(1.06, o))); map.rotation.set(-0.98, 0, 0.12); map.position.set(0, -0.52, 0);
-      pin.position.set(0.02, -0.5 + (1 - drop * drop) * 1.1, 0.1); pin.scale.setScalar(0.4 + 0.6 * part(act, 0.08, 0.3)); pin.visible = act > 0.06;
-      pin.rotation.set(0.16, 0, -0.1 + Math.sin(sit * 16) * 0.13 * Math.pow(1 - sit, 2)); 
+    } else if (i === 1) { // the map opens, the city pops up and the route runs through it
+      const a = mix(1.35, FLAT, Math.min(1.03, back(part(act, 0, 0.36)))); fold(a); city(act, a);
+      map.rotation.set(-0.94, 0, 0.18 - act * 0.14); map.position.set(0, -0.5, 0);
     } else if (i === 2) { // off, then on
       const on = back(part(act, 0.25, 0.62)), c = ease(part(act, 0.3, 0.58));
       sw.rotation.set(-0.42, -0.42 + act * 0.3, 0.08); knob.position.set(mix(-1, 1, on) * 0.345, 0, 0.0); floor.material.color.lerpColors(grey, hot, c);
@@ -195,7 +229,7 @@ export function createProps(px) {
   return {
     VIEW, ball: ballPic, ballSpan: VIEW / 1.45 / 2 * 0.985, render,
     dispose() {
-      scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { Object.values(o.material).forEach((v) => v && v.isTexture && v.dispose()); o.material.dispose(); } });
+      scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); [o.material].flat().filter(Boolean).forEach((m) => { Object.values(m).forEach((v) => v && v.isTexture && v.dispose()); m.dispose(); }); });
       scene.environment.dispose(); renderer.dispose(); renderer.forceContextLoss();
     },
   };

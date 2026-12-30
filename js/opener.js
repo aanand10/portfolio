@@ -1,5 +1,5 @@
 /* Opener, first visit only: one orange dot, one continuous shot.
-   It writes three words, turning into a card, a map pin and a switch along the way (real 3D
+   It writes three words, turning into a card, a pop-up map and a switch along the way (real 3D
    objects, rendered by props.js), ends up
    as the full stop in "as.", then grows over the screen and opens onto Bengaluru on the map. */
 (function () {
@@ -28,8 +28,8 @@
       over = true;
       SKIP.forEach(function (ev) { window.removeEventListener(ev, hurry); });
       window.removeEventListener("resize", bail);
-      if (props) props.dispose();
-      done();
+      done(); // hand the page over first, so a 3D error can never hold it back
+      if (props) try { props.dispose(); } catch (e) { console.warn("[opener] 3D cleanup failed", e); }
     }
 
     function start() {
@@ -63,9 +63,10 @@
       // the 3D object, with its shadow falling on the letters behind it
       function object(i, px, py, r, m, act) {
         if (!props) return ball(px, py, r);
-        var size = S * props.VIEW;
+        var size = S * props.VIEW, pic;
+        try { pic = props.render(i, m, act, r / S); } catch (e) { console.warn("[opener] 3D failed, the dot stays a dot", e); props = null; return ball(px, py, r); }
         x.save(); x.shadowColor = "rgba(11,11,10," + 0.6 * m + ")"; x.shadowBlur = S * 0.22 * d; x.shadowOffsetX = S * 0.05 * d; x.shadowOffsetY = S * 0.16 * d;
-        x.drawImage(props.render(i, m, act, r / S), px - size / 2, py - size / 2, size, size); x.restore();
+        x.drawImage(pic, px - size / 2, py - size / 2, size, size); x.restore();
         if (i === 0) paid(px + S * 0.5, py + S * 0.56, part(act, 0.6, 0.8) * part(m, 0.5, 1));
       }
       function paid(px, py, v) {
@@ -126,10 +127,11 @@
         tl.set(s, { i: i, act: 0 }, t).to(s, { x: 1, duration: 0.34, ease: "power3.inOut" }, t);
         t += 0.32;
         if (i === 3) return;
-        tl.to(s, { up: 1, duration: 0.24, ease: "power2.out" }, t).to(s, { act: 1, duration: 0.85, ease: "none" }, t + 0.14)
-          .to(s, { up: 0, duration: 0.2, ease: "power2.in" }, t + 1.0)
-          .to(s, { x: 0, duration: 0.22, ease: "power3.inOut" }, t + 1.14);
-        t += 1.34;
+        var hold = [0.85, 1.15, 0.7][i]; // the map has the most to show
+        tl.to(s, { up: 1, duration: 0.24, ease: "power2.out" }, t).to(s, { act: 1, duration: hold, ease: "none" }, t + 0.14)
+          .to(s, { up: 0, duration: 0.2, ease: "power2.in" }, t + hold + 0.15)
+          .to(s, { x: 0, duration: 0.22, ease: "power3.inOut" }, t + hold + 0.29);
+        t += hold + 0.49;
       });
       t += 0.22;
       tl.to(s, { z: 1, duration: 1.55, ease: "none" }, t)
