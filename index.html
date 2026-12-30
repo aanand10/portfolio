@@ -80,13 +80,16 @@
 }
   </script>
 
-  <!-- Flip no-js before first paint; show the short preloader only on a first visit with motion allowed. -->
+  <!-- Flip no-js before first paint; play the opener on every load, unless motion is reduced or the link goes to a section. -->
   <script>
     (function (d) {
       var c = d.documentElement.classList;
       c.replace("no-js", "js");
       try {
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("as-seen")) c.add("has-loader");
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) {
+          c.add("has-loader");
+          history.scrollRestoration = "manual"; // a reload further down the page still starts at the top
+        }
       } catch (e) { }
     })(document);
   </script>
@@ -121,8 +124,9 @@
   <a href="#main" class="skip-link">Skip to content</a>
 
   <div class="loader" aria-hidden="true">
-    <span class="loader__count" data-loader-count>000</span><span class="loader__pct">%</span>
-    <div class="loader__bar"><span data-loader-bar></span></div>
+    <span class="loader__dot"></span>
+    <canvas class="loader__view"></canvas>
+    <p class="loader__skip mono">Skip intro</p>
   </div>
 
   <header class="nav">
@@ -439,6 +443,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
   <script src="data/world-land.js" defer></script>
+  <script src="js/opener.js" defer></script>
   <script src="js/site.js" defer></script>
   <script type="module" src="js/field.js"></script>
 </body>

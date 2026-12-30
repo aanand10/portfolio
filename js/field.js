@@ -59,8 +59,8 @@ function drawPoster() {
   c.width = w * dpr; c.height = h * dpr;
   const ctx = c.getContext("2d");
   ctx.scale(dpr, dpr);
-  const pts = samplePoints(mobile ? 0.8 : 1.2);
   const mobile = w < 900;
+  const pts = samplePoints(mobile ? 0.8 : 1.2);
   const scale = (mobile ? 3.4 : 1.4) * w / 360; // px per degree
   const cx = w * (mobile ? 0.5 : 0.64) - (HOME.lon + 180) * scale;
   const cy = h * (mobile ? 0.4 : 0.37) - (90 - HOME.lat) * scale;
@@ -435,6 +435,15 @@ function startGL() {
   window.addEventListener("pagehide", dispose, { once: true });
 
   host.classList.add("is-live");
+  // for the opener: where Bengaluru is on screen (CSS pixels), and a pulse when it lands there
+  window.fieldHome = {
+    at() {
+      group.position.set(group.userData.base.x, group.userData.base.y, 0); group.updateMatrixWorld();
+      camera.updateMatrixWorld(); proj.set(hx, hy, 0).applyMatrix4(group.matrixWorld).project(camera);
+      return { x: (proj.x + 1) / 2 * host.clientWidth, y: (1 - proj.y) / 2 * host.clientHeight };
+    },
+    pulse() { uniforms.uHit.value = 2.2; },
+  };
   schedule();
 }
 
@@ -448,3 +457,5 @@ if (host && RINGS && RINGS.length) {
   }
   try { ok ? startGL() : drawPoster(); } catch (e) { console.warn("[field] falling back to static map", e); drawPoster(); }
 }
+window.fieldReady = true;
+window.dispatchEvent(new Event("field:ready"));

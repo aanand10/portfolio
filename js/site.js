@@ -165,28 +165,31 @@
     });
   }
 
-  /* preloader → hero intro */
-  var heroTl = gsap.timeline({ paused: true });
-  heroTl
-    .from(".hero__word", { yPercent: 150, duration: 1.2, ease: "expo.out", stagger: 0.12 })
-    .from("[data-hero-fade]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.35)
-    .from(".hero__meta, .nav", { autoAlpha: 0, duration: 0.8, ease: "power2.out" }, 0.5);
+  /* opener → hero intro */
+  function heroIn() {
+    gsap.timeline()
+      .from(".hero__word", { yPercent: 150, duration: 1.2, ease: "expo.out", stagger: 0.12 })
+      .from("[data-hero-fade]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.35)
+      .from(".hero__meta, .nav", { autoAlpha: 0, duration: 0.8, ease: "power2.out" }, 0.5);
+  }
 
   function finishLoader(skip) {
-    try { sessionStorage.setItem("as-seen", "1"); } catch (e) { }
     var loader = $(".loader");
-    if (skip || !doc.classList.contains("has-loader") || !loader) {
+    if (skip || !doc.classList.contains("has-loader") || !loader || !window.playOpener) {
       doc.classList.remove("has-loader");
-      if (!skip) heroTl.play();
+      if (!skip) heroIn();
       return;
     }
-    var count = $("[data-loader-count]"), bar = $("[data-loader-bar]"), o = { v: 0 };
-    gsap.timeline()
-      .to(o, { v: 100, duration: 1.1, ease: "power2.inOut", onUpdate: function () { count.textContent = String(Math.round(o.v)).padStart(3, "0"); } })
-      .to(bar, { scaleX: 1, duration: 1.1, ease: "power2.inOut" }, 0)
-      .to(loader, { yPercent: -100, duration: 0.8, ease: "expo.inOut" }, "+=0.1")
-      .add(function () { heroTl.play(); }, "-=0.45")
-      .add(function () { doc.classList.remove("has-loader"); loader.style.transform = ""; });
+    if (lenis) lenis.stop();
+    window.scrollTo(0, 0);
+    window.playOpener(loader, function land() {
+      if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0);
+      doc.classList.add("is-landing");
+      heroIn();
+    }, function done() {
+      doc.classList.remove("has-loader", "is-landing");
+      if (lenis) lenis.start();
+    });
   }
   finishLoader(false);
 
