@@ -1,5 +1,5 @@
 /* Opener, first visit only: one orange dot, one continuous shot.
-   It writes three words, turning into a card, a pop-up map and a switch along the way (real 3D
+   It writes three words, turning into a card, a pop-up map and a phone along the way (real 3D
    objects, rendered by props.js), ends up
    as the full stop in "as.", then grows over the screen and opens onto Bengaluru on the map. */
 (function () {
@@ -114,20 +114,20 @@
           return;
         }
         if (s.up > 0) { // jump above the end of the word and change shape
-          var ux = Math.min(W - pad - S * (i === 1 ? 1 : 0.88), o.x + S * (i === 1 ? 0.62 : -0.55)), uy = o.top - S * (i === 1 ? (W < 700 ? 0.98 : 0.32) : 0.42), m = ease(s.up);
+          var ux = Math.min(W - pad - S * (i === 1 ? 1 : 0.88), o.x + S * (i === 1 ? 0.62 : -0.55)), uy = o.top - S * [0.42, W < 700 ? 0.98 : 0.32, W < 700 ? 0.95 : 0.6][i], m = ease(s.up);
           object(i, mix(px, ux, m), mix(py, uy, m) - Math.sin(Math.PI * s.up) * S * 0.35, r, m, s.act);
         } else ball(px, py, r);
       }
 
       loader.classList.add("is-on");
-      tl = gsap.timeline({ id: "opener", onUpdate: draw });
+      tl = gsap.timeline({ id: "opener", paused: true, onUpdate: draw });
       tl.to(s, { hop: 1, duration: 0.45, ease: "power2.inOut" }, 0);
       var t = 0.42;
       WORDS.forEach(function (w, i) {
         tl.set(s, { i: i, act: 0 }, t).to(s, { x: 1, duration: 0.34, ease: "power3.inOut" }, t);
         t += 0.32;
         if (i === 3) return;
-        var hold = [0.85, 1.15, 0.7][i]; // the map has the most to show
+        var hold = [0.85, 1.15, 1.35][i]; // how long each object performs
         tl.to(s, { up: 1, duration: 0.24, ease: "power2.out" }, t).to(s, { act: 1, duration: hold, ease: "none" }, t + 0.14)
           .to(s, { up: 0, duration: 0.2, ease: "power2.in" }, t + hold + 0.15)
           .to(s, { x: 0, duration: 0.22, ease: "power3.inOut" }, t + hold + 0.29);
@@ -140,6 +140,8 @@
         .add(finish, t + 1.55);
       draw();
       if (skipped) tl.timeScale(5);
+      // building the 3D objects blocks for a moment: start the clock after it, not during it
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (!over) tl.play(); }); });
     }
 
     SKIP.forEach(function (ev) { window.addEventListener(ev, hurry, { passive: true }); });

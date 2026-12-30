@@ -1,4 +1,4 @@
-/* The opener's 3D objects: ball, bank card, pop-up map, switch. opener.js imports this only
+/* The opener's 3D objects: ball, bank card, pop-up map, phone. opener.js imports this only
    when the opener plays, and draws the result onto its own canvas. The card number is dots only. */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
@@ -189,20 +189,59 @@ export function createProps(px) {
     route.geometry.setDrawRange(0, Math.floor(160 * ease(part(act, 0.36, 0.82))) * 60);
   }
 
-  /* switch */
-  const sw = new THREE.Group(), SW = 1.5, SH = 0.8;
-  const floor = mesh(new THREE.ShapeGeometry(capsule(SW - 0.1, SH - 0.1), 32), gloss({ color: "#45423d", roughness: 0.75, clearcoat: 0, specularIntensity: 0.3, envMapIntensity: 0.6 }), false), knob = new THREE.Group();
+  /* phone: a checkout that assembles itself, layer by layer */
+  const phone = new THREE.Group(), DPU = 900; // texture pixels per world unit
+  const slab = (w, h, r, depth, mat, bevel = 0.008) => {
+    const g = new THREE.ExtrudeGeometry(capsule(w - bevel * 2, h - bevel * 2, r - bevel), { depth: depth - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 24 });
+    g.translate(0, 0, bevel); return mesh(g, mat);
+  };
+  const print = (w, h, r, draw, o = {}) => { // artwork on a rounded face
+    const g = new THREE.ShapeGeometry(capsule(w, h, r), 24), q = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) / w + 0.5, q.getY(i) / h + 0.5);
+    const c = typeof draw === "function" ? canvas(Math.round(w * DPU), Math.round(h * DPU), draw) : draw;
+    const t = tex(c, true); // a little self-light: it is a lit screen, not paper
+    return mesh(g, new THREE.MeshPhysicalMaterial({ map: t, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: 0.28, color: "#d9d5cd", roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.6, ...o }), false);
+  };
+  const text = (g, t, x, y, font, color, align = "left") => { g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = "middle"; g.fillText(t, x, y); };
+  const paperWhite = () => gloss({ color: "#c9c4ba", roughness: 0.5, clearcoat: 0.3, envMapIntensity: 0.6 });
+  const parts = []; // [group, height it floats at (higher up the screen floats higher, so nothing is covered), order it arrives in]
+  let track, nub, payFace, paidFace, button;
   {
-    const ring = capsule(SW, SH); ring.holes.push(capsule(SW - 0.14, SH - 0.14));
-    const rim = new THREE.ExtrudeGeometry(ring, { depth: 0.12, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 6, curveSegments: 40 }); rim.translate(0, 0, -0.02);
-    sw.add(mesh(rim, gloss({ color: "#a9a49b", roughness: 0.45, envMapIntensity: 0.55 })), floor, knob);
-    const kr = 0.29, p = [[0, 0.2], [0.13, 0.202], [0.2, 0.212], [0.24, 0.212], [0.272, 0.196], [kr, 0.16], [kr, 0.03], [0.27, 0.01], [0, 0.01]].map((q) => new THREE.Vector2(Math.max(q[0], 0.0001), q[1]));
-    const k = mesh(new THREE.LatheGeometry(new THREE.SplineCurve(p.slice().reverse()).getPoints(60), 72), gloss({ color: "#bdb8af", roughness: 0.35, envMapIntensity: 0.6 })); k.rotation.x = Math.PI / 2; knob.add(k);
+    const metal = new THREE.MeshPhysicalMaterial({ color: "#6b6660", metalness: 1, roughness: 0.28, envMapIntensity: 1.1 });
+    const shell = slab(0.96, 1.86, 0.15, 0.1, metal, 0.022); shell.position.z = -0.1; phone.add(shell);
+    [[0.485, 0.38, 0.2], [-0.485, 0.48, 0.12], [-0.485, 0.3, 0.12]].forEach(([x, y, l]) => { const b = mesh(new THREE.CapsuleGeometry(0.014, l, 6, 12), metal); b.position.set(x, y, -0.05); phone.add(b); });
+    const glass = print(0.91, 1.81, 0.13, (g, w, h) => { g.fillStyle = "#050505"; g.fillRect(0, 0, w, h); }, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03 }); glass.position.z = 0.001;
+    const screen = print(0.86, 1.76, 0.11, (g, w, h) => {
+      g.fillStyle = "#efe9dd"; g.fillRect(0, 0, w, h);
+      const t = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date());
+      text(g, t, 70, 62, "600 38px " + SANS, "#0b0b0a"); g.fillStyle = "#0b0b0a"; g.beginPath(); g.roundRect(w / 2 - 100, 34, 200, 54, 27); g.fill();
+      g.beginPath(); g.roundRect(w - 122, 48, 56, 28, 8); g.fill(); [0, 1, 2, 3].forEach((k) => g.fillRect(w - 190 + k * 13, 74 - k * 8, 8, 6 + k * 8 - 4));
+      text(g, "Checkout", 56, 190, "italic 400 124px " + SERIF, "#0b0b0a");
+      g.strokeStyle = "#ff5a1f"; g.lineWidth = 3; g.setLineDash([12, 10]); // where each part will land
+      [[0.33, 0.76, 0.34], [-0.1, 0.76, 0.46], [-0.445, 0.76, 0.15], [-0.65, 0.76, 0.19]].forEach(([y, pw, ph]) => { g.beginPath(); g.roundRect(w / 2 - pw * DPU / 2 + 6, h / 2 - (y + ph / 2) * DPU + 6, pw * DPU - 12, ph * DPU - 12, 34); g.stroke(); });
+      g.setLineDash([]); g.fillStyle = "#0b0b0a"; g.beginPath(); g.roundRect(w / 2 - 130, h - 30, 260, 10, 5); g.fill();
+    }, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.4, emissiveIntensity: 0.5 }); screen.position.z = 0.002;
+    phone.add(glass, screen);
+
+    const part3 = (y, lift, order, ...m) => { const g = new THREE.Group(); g.position.y = y; g.add(...m); phone.add(g); parts.push([g, lift, order]); return g; };
+    const top = (m) => { m.position.z = 0.0245; return m; };
+    part3(0.33, 0.5, 1, slab(0.76, 0.34, 0.05, 0.024, paperWhite()), top(print(0.752, 0.332, 0.047, (g, w, h) => {
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); text(g, "Total", 46, 62, "500 38px " + SANS, "#77726a"); text(g, "GBP → INR", w - 46, 62, "500 30px " + MONO, "#ff5a1f", "right");
+      g.letterSpacing = "-6px"; text(g, "£80.00", 40, 190, "600 150px " + SANS, "#0b0b0a"); g.letterSpacing = "0px";
+    })));
+    const art = card.children[1].material.map.image; // the same card as in the first scene
+    part3(-0.1, 0.36, 0, slab(0.73, 0.46, 0.036, 0.02, gloss({ color: "#d23c08" })), top(print(0.724, 0.454, 0.034, art, { color: "#ffffff", clearcoat: 0.8, clearcoatRoughness: 0.12 })));
+    track = slab(0.17, 0.1, 0.05, 0.02, gloss({ color: "#8a857c", roughness: 0.5 })); track.position.set(0.255, 0, 0.022);
+    nub = mesh(new THREE.CylinderGeometry(0.039, 0.041, 0.018, 40), gloss({ color: "#f1ede5", emissive: "#ffffff", emissiveIntensity: 0.15 })); nub.rotation.x = Math.PI / 2;
+    part3(-0.445, 0.22, 2, slab(0.76, 0.15, 0.05, 0.024, paperWhite()), top(print(0.752, 0.142, 0.047, (g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); text(g, "Save this card", 44, h / 2 + 2, "500 46px " + SANS, "#0b0b0a"); })), track, nub);
+    const label = (t, bg, fg) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.letterSpacing = "-1px"; text(g, t, w / 2, h / 2 + 3, "600 66px " + SANS, fg, "center"); };
+    payFace = print(0.752, 0.182, 0.087, label("Pay £80.00", "#ff5a1f", "#0b0b0a"), { color: "#ffffff" }); paidFace = print(0.752, 0.182, 0.087, label("Paid ✓", "#12a150", "#ffffff"), { color: "#ffffff" });
+    payFace.position.z = paidFace.position.z = 0.0405;
+    button = slab(0.76, 0.19, 0.09, 0.04, gloss({ color: "#e2430c" })); part3(-0.65, 0.1, 3, button, payFace, paidFace);
   }
 
-  const objects = [card, map, sw];
+  const objects = [card, map, phone];
   scene.add(ball, ...objects);
-  const grey = new THREE.Color("#4a4640"), hot = new THREE.Color("#ff4a0a");
+  const grey = new THREE.Color("#8a857c"), hot = new THREE.Color("#ff4a0a"), blaze = new THREE.Color("#e2430c"), green = new THREE.Color("#0f8a44");
 
   function render(i, m, act, r) {
     objects.forEach((o, k) => { o.visible = k === i && m > 0.2; });
@@ -214,9 +253,15 @@ export function createProps(px) {
     } else if (i === 1) { // the map opens, the city pops up and the route runs through it
       const a = mix(1.35, FLAT, Math.min(1.03, back(part(act, 0, 0.36)))); fold(a); city(act, a);
       map.rotation.set(-0.94, 0, 0.18 - act * 0.14); map.position.set(0, -0.5, 0);
-    } else if (i === 2) { // off, then on
-      const on = back(part(act, 0.25, 0.62)), c = ease(part(act, 0.3, 0.58));
-      sw.rotation.set(-0.42, -0.42 + act * 0.3, 0.08); knob.position.set(mix(-1, 1, on) * 0.345, 0, 0.0); floor.material.color.lerpColors(grey, hot, c);
+    } else if (i === 2) { // parts fly in and hover, the toggle flips, all settles, the button is pressed
+      const land = ease(part(act, 0.56, 0.74)), press = Math.sin(part(act, 0.76, 0.88) * Math.PI), on = ease(part(act, 0.42, 0.54)), paid = act > 0.82;
+      parts.forEach(([g, lift, order]) => {
+        const t = part(act, 0.02 + order * 0.06, 0.26 + order * 0.06), up = mix(lift, 0.012, land);
+        g.visible = t > 0; g.position.z = up + (1 - back(t)) * 0.9; g.scale.setScalar(mix(0.6, 1, Math.min(1, t * 1.6)));
+      });
+      parts[3][0].position.z -= press * 0.03; payFace.visible = !paid; paidFace.visible = paid; button.material.color.copy(paid ? green : blaze);
+      track.material.color.lerpColors(grey, hot, on); nub.position.set(0.255 + mix(-0.034, 0.034, on), 0, 0.051);
+      phone.rotation.set(-0.86, 0, 0.62 - act * 0.2); phone.position.set(0.05, -0.28, 0);
     }
     renderer.render(scene, camera);
     return renderer.domElement;
@@ -224,7 +269,7 @@ export function createProps(px) {
 
   // the ball never changes, so keep one picture of it; then warm up every shader
   const ballPic = canvas(1024, 1024, () => { }); render(-1, 0, 0, 0); ballPic.getContext("2d").drawImage(renderer.domElement, 0, 0, 1024, 1024);
-  [0, 1, 2].forEach((i) => render(i, 1, 0.5, 0.1));
+  [0, 1, 2].forEach((i) => [0.5, 1].forEach((act) => render(i, 1, act, 0.1))); // 1 as well: the Paid button only shows at the end
 
   return {
     VIEW, ball: ballPic, ballSpan: VIEW / 1.45 / 2 * 0.985, render,
