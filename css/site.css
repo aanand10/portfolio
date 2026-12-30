@@ -59,7 +59,7 @@ button { font: inherit; color: inherit; }
 }
 .skip-link:focus { top: 12px; }
 
-/* ---------- opener (first visit only), drawn by js/opener.js.
+/* ---------- opener, drawn by js/opener.js.
    If that never runs, the failsafes show the page anyway ---------- */
 .loader { display: none; }
 .has-loader .loader { display: block; position: fixed; inset: 0; z-index: 90; overflow: hidden; cursor: pointer; background: var(--ink); animation: loader-failsafe 0.5s 9s forwards; }

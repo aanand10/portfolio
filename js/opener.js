@@ -1,4 +1,4 @@
-/* Opener, first visit only: one orange dot, one continuous shot.
+/* Opener: one orange dot, one continuous shot.
    It writes three words, turning into a card, a pop-up map and a phone along the way (real 3D
    objects, rendered by props.js), ends up
    as the full stop in "as.", then grows over the screen and opens onto Bengaluru on the map. */

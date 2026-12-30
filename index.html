@@ -80,14 +80,16 @@
 }
   </script>
 
-  <!-- Flip no-js before first paint; play the opener on a first visit with motion allowed (add ?intro to the URL to replay it). -->
+  <!-- Flip no-js before first paint; play the opener on every load, unless motion is reduced or the link goes to a section. -->
   <script>
     (function (d) {
       var c = d.documentElement.classList;
       c.replace("no-js", "js");
       try {
-        var again = /[?&]intro\b/.test(location.search);
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash && (again || !sessionStorage.getItem("as-seen"))) c.add("has-loader");
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) {
+          c.add("has-loader");
+          history.scrollRestoration = "manual"; // a reload further down the page still starts at the top
+        }
       } catch (e) { }
     })(document);
   </script>

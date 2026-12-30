@@ -174,7 +174,6 @@
   }
 
   function finishLoader(skip) {
-    try { sessionStorage.setItem("as-seen", "1"); } catch (e) { }
     var loader = $(".loader");
     if (skip || !doc.classList.contains("has-loader") || !loader || !window.playOpener) {
       doc.classList.remove("has-loader");
@@ -184,6 +183,7 @@
     if (lenis) lenis.stop();
     window.scrollTo(0, 0);
     window.playOpener(loader, function land() {
+      if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0);
       doc.classList.add("is-landing");
       heroIn();
     }, function done() {
