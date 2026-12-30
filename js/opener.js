@@ -1,5 +1,6 @@
 /* Opener, first visit only: one orange dot, one continuous shot.
-   It writes three words, turning into a card, a map pin and a switch along the way, ends up
+   It writes three words, turning into a card, a map pin and a switch along the way (real 3D
+   objects, rendered by props.js), ends up
    as the full stop in "as.", then grows over the screen and opens onto Bengaluru on the map. */
 (function () {
   "use strict";
@@ -15,7 +16,7 @@
 
   window.playOpener = function (loader, land, done) {
     var gsap = window.gsap, SKIP = ["pointerdown", "keydown", "wheel", "touchmove"];
-    var tl = null, started = false, skipped = false, over = false;
+    var tl = null, props = null, kit = null, started = false, skipped = false, over = false;
     // hop: loading dot → start of the line · i: word · x: how much is written
     // up: dot has jumped and changed shape · act: the shape does its thing · z: the dive
     var s = { hop: 0, i: 0, x: 0, up: 0, act: 0, z: 0 };
@@ -27,6 +28,7 @@
       over = true;
       SKIP.forEach(function (ev) { window.removeEventListener(ev, hurry); });
       window.removeEventListener("resize", bail);
+      if (props) props.dispose();
       done();
     }
 
@@ -48,47 +50,32 @@
         w = w * f / 100;
         return { t: t, font: css(f), ls: serif ? "0px" : -f * 0.04 + "px", w: w, f: f, r: r, x: pad + w + r * (serif ? 1.5 : 1.2), top: base - f * (serif ? 0.46 : 0.56) };
       });
-      var S = Math.min(H * 0.2, W * 0.34); // height of the shapes the dot turns into
+      var S = Math.min(H * 0.27, W * 0.42); // height of the shapes the dot turns into
       var last = pad, squash = 0;
 
-      function box(cx, cy, w, h, r) { x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h, Math.min(r, w / 2, h / 2)); }
+      try { if (kit) props = kit.createProps(Math.min(1400, Math.round(S * 3 * d))); } catch (e) { console.warn("[opener] no 3D, the dot stays a dot", e); }
 
-      // the dot, `m` of the way to being word i's shape
-      function shape(i, px, py, r, m, act) {
-        x.fillStyle = SIGNAL;
-        if (i === 0) { // card: spins once, then it's paid
-          var turn = Math.cos(ease(part(act, 0, 0.6)) * TAU), w = mix(r * 2, S * 1.5, m) * Math.max(0.04, Math.abs(turn)), h = mix(r * 2, S * 0.95, m);
-          x.save(); x.translate(px, py); x.rotate(-0.14 * m);
-          box(0, 0, w, h, mix(r, S * 0.12, m)); x.fill();
-          x.globalAlpha = part(m, 0.7, 1); x.fillStyle = INK;
-          var tick = part(act, 0.6, 0.85);
-          if (turn < 0) x.fillRect(-w / 2, -h * 0.32, w, h * 0.2);
-          else if (!tick) { box(-w * 0.3, 0, w * 0.17, h * 0.22, 4); x.fill(); }
-          else {
-            var a = Math.min(1, tick * 2.5), b = part(tick, 0.4, 1), q = S * 0.28;
-            x.strokeStyle = INK; x.lineWidth = S * 0.115; x.lineCap = x.lineJoin = "round"; x.beginPath(); x.moveTo(-q, 0); x.lineTo(-q + q * 0.7 * a, q * 0.7 * a);
-            if (b) x.lineTo(-q * 0.3 + q * 1.4 * b, q * 0.7 - q * 1.4 * b);
-            x.stroke();
-          }
-          x.restore();
-        } else if (i === 1) { // map pin: drops point-first and sends out a ripple
-          var R = mix(r, S * 0.32, m), tip = R + S * 0.42 * m;
-          var hit = part(act, 0.25, 1);
-          if (hit > 0 && hit < 1) for (var n = 0; n < 2; n++) {
-            var e = part(hit, n * 0.25, 1); x.globalAlpha = 1 - e; x.strokeStyle = SIGNAL; x.lineWidth = 3;
-            x.beginPath(); x.ellipse(px, py + S * 0.74, S * 1.1 * e, S * 0.34 * e, 0, 0, TAU); x.stroke();
-          }
-          x.globalAlpha = 1; py -= Math.sin(Math.PI * part(act, 0, 0.25)) * S * 0.35;
-          x.beginPath(); x.arc(px, py, R, Math.PI * 0.85, Math.PI * 0.15); x.quadraticCurveTo(px + R * 0.5, py + R * 0.95, px, py + tip); x.quadraticCurveTo(px - R * 0.5, py + R * 0.95, px + Math.cos(Math.PI * 0.85) * R, py + Math.sin(Math.PI * 0.85) * R); x.fill();
-          x.fillStyle = INK; x.beginPath(); x.arc(px, py, R * 0.38 * m, 0, TAU); x.fill();
-        } else if (i === 2) { // switch: off, then on
-          var on = ease(part(act, 0.25, 0.6)), pw = mix(r * 2, S * 1.35, m), ph = mix(r * 2, S * 0.72, m);
-          box(px, py, pw, ph, ph); x.fill();
-          x.globalAlpha = part(m, 0.6, 1) * (1 - on); x.fillStyle = "#45423d"; x.fill(); x.globalAlpha = 1;
-          x.fillStyle = BONE; x.beginPath(); x.arc(px + mix(-1, 1, on) * (pw - ph) / 2, py, ph * 0.38 * part(m, 0.3, 1), 0, TAU); x.fill();
-        } else { // plain full stop; it stretches when it moves fast
-          x.beginPath(); x.ellipse(px, py, r * (1 + squash), r * (1 - squash * 0.45), 0, 0, TAU); x.fill();
-        }
+      function ball(px, py, r) { // stretches when it moves fast
+        var w = r * (1 + squash), h = r * (1 - squash * 0.45);
+        if (props) { var k = props.ballSpan; x.drawImage(props.ball, px - w * k, py - h * k, w * k * 2, h * k * 2); return; }
+        x.fillStyle = SIGNAL; x.beginPath(); x.ellipse(px, py, w, h, 0, 0, TAU); x.fill();
+      }
+      // the 3D object, with its shadow falling on the letters behind it
+      function object(i, px, py, r, m, act) {
+        if (!props) return ball(px, py, r);
+        var size = S * props.VIEW;
+        x.save(); x.shadowColor = "rgba(11,11,10," + 0.6 * m + ")"; x.shadowBlur = S * 0.22 * d; x.shadowOffsetX = S * 0.05 * d; x.shadowOffsetY = S * 0.16 * d;
+        x.drawImage(props.render(i, m, act, r / S), px - size / 2, py - size / 2, size, size); x.restore();
+        if (i === 0) paid(px + S * 0.5, py + S * 0.56, part(act, 0.6, 0.8) * part(m, 0.5, 1));
+      }
+      function paid(px, py, v) {
+        if (v <= 0) return;
+        var k = S / 210 * (1 + 2.2 * Math.pow(v - 1, 3) + 1.2 * Math.pow(v - 1, 2));
+        x.save(); x.translate(px, py); x.scale(k, k); x.shadowColor = "rgba(11,11,10,.45)"; x.shadowBlur = 24 * d; x.shadowOffsetY = 8 * d;
+        x.fillStyle = "#fff"; x.beginPath(); x.roundRect(-66, -27, 132, 54, 27); x.fill(); x.shadowColor = "transparent";
+        x.fillStyle = "#12a150"; x.beginPath(); x.arc(-38, 0, 17, 0, TAU); x.fill();
+        x.strokeStyle = "#fff"; x.lineWidth = 4; x.lineCap = x.lineJoin = "round"; x.beginPath(); x.moveTo(-45, 0.5); x.lineTo(-40, 6); x.lineTo(-31, -5); x.stroke();
+        x.font = "600 27px " + SANS; x.letterSpacing = "-0.5px"; x.textAlign = "left"; x.textBaseline = "middle"; x.fillStyle = INK; x.fillText("Paid", -12, 1.5); x.restore();
       }
 
       function draw() {
@@ -108,7 +95,8 @@
 
         if (s.z > 0) { // the full stop takes over, then opens
           var go = ease(part(s.z, 0, 0.55)), cx = mix(px, target.x, go), cy = mix(py, target.y, go);
-          x.fillStyle = SIGNAL; x.beginPath(); x.arc(cx, cy, r * Math.pow(far * 1.1 / r, part(s.z, 0, 0.55)), 0, TAU); x.fill();
+          ball(px, py, r); x.globalAlpha = part(s.z, 0, 0.14);
+          x.fillStyle = SIGNAL; x.beginPath(); x.arc(cx, cy, r * Math.pow(far * 1.1 / r, part(s.z, 0, 0.55)), 0, TAU); x.fill(); x.globalAlpha = 1;
           var q = part(s.z, 0.45, 1), hole = far * 1.15 * q * q * q;
           if (q > 0) {
             x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(cx, cy, hole, 0, TAU); x.fill(); x.globalCompositeOperation = "source-over";
@@ -117,9 +105,9 @@
           return;
         }
         if (s.up > 0) { // jump above the end of the word and change shape
-          var ux = Math.min(W - pad - S * 0.85, o.x - S * 0.6), uy = o.top - S * (i === 1 ? 0.84 : 0.68), m = ease(s.up);
-          shape(i, mix(px, ux, m), mix(py, uy, m) - Math.sin(Math.PI * s.up) * S * 0.35, r, m, s.act);
-        } else shape(3, px, py, r, 0, 0);
+          var ux = Math.min(W - pad - S * (i === 1 ? 1 : 0.88), o.x + S * (i === 1 ? 0.62 : -0.55)), uy = o.top - S * (i === 1 ? (W < 700 ? 0.98 : 0.32) : 0.42), m = ease(s.up);
+          object(i, mix(px, ux, m), mix(py, uy, m) - Math.sin(Math.PI * s.up) * S * 0.35, r, m, s.act);
+        } else ball(px, py, r);
       }
 
       loader.classList.add("is-on");
@@ -130,10 +118,10 @@
         tl.set(s, { i: i, act: 0 }, t).to(s, { x: 1, duration: 0.34, ease: "power3.inOut" }, t);
         t += 0.32;
         if (i === 3) return;
-        tl.to(s, { up: 1, duration: 0.24, ease: "power2.out" }, t).to(s, { act: 1, duration: 0.5, ease: "none" }, t + 0.14)
-          .to(s, { up: 0, duration: 0.2, ease: "power2.in" }, t + 0.66)
-          .to(s, { x: 0, duration: 0.22, ease: "power3.inOut" }, t + 0.8);
-        t += 1.0;
+        tl.to(s, { up: 1, duration: 0.24, ease: "power2.out" }, t).to(s, { act: 1, duration: 0.85, ease: "none" }, t + 0.14)
+          .to(s, { up: 0, duration: 0.2, ease: "power2.in" }, t + 1.0)
+          .to(s, { x: 0, duration: 0.22, ease: "power3.inOut" }, t + 1.14);
+        t += 1.34;
       });
       t += 0.22;
       tl.to(s, { z: 1, duration: 1.15, ease: "none" }, t)
@@ -146,10 +134,11 @@
 
     SKIP.forEach(function (ev) { window.addEventListener(ev, hurry, { passive: true }); });
     window.addEventListener("resize", bail);
-    // begin once the map and fonts are in, but never wait longer than 2s
-    var fonts = document.fonts ? Promise.all(["italic 40px " + SERIF, "600 40px " + SANS].map(function (f) { return document.fonts.load(f); })).catch(function () { }) : null;
+    // begin once the map and fonts are in, but never wait longer than 2.5s
+    var fonts = document.fonts ? Promise.all(["italic 40px " + SERIF, "600 40px " + SANS, "500 12px \"JetBrains Mono\""].map(function (f) { return document.fonts.load(f); })).catch(function () { }) : null;
     var map = new Promise(function (ok) { window.fieldReady ? ok() : window.addEventListener("field:ready", ok, { once: true }); });
-    Promise.all([map, fonts]).then(start);
-    setTimeout(start, 2000);
+    var three = import("./props.js").then(function (k) { kit = k; }).catch(function () { });
+    Promise.all([map, fonts, three]).then(start);
+    setTimeout(start, 2500);
   };
 })();
