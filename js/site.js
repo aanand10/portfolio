@@ -165,28 +165,148 @@
     });
   }
 
-  /* preloader → hero intro */
-  var heroTl = gsap.timeline({ paused: true });
-  heroTl
-    .from(".hero__word", { yPercent: 150, duration: 1.2, ease: "expo.out", stagger: 0.12 })
-    .from("[data-hero-fade]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.35)
-    .from(".hero__meta, .nav", { autoAlpha: 0, duration: 0.8, ease: "power2.out" }, 0.5);
+  /* opener → hero intro */
+  function heroIn() {
+    gsap.timeline()
+      .from(".hero__word", { yPercent: 150, duration: 1.2, ease: "expo.out", stagger: 0.12 })
+      .from("[data-hero-fade]", { y: 24, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.35)
+      .from(".hero__meta, .nav", { autoAlpha: 0, duration: 0.8, ease: "power2.out" }, 0.5);
+  }
 
   function finishLoader(skip) {
     try { sessionStorage.setItem("as-seen", "1"); } catch (e) { }
     var loader = $(".loader");
     if (skip || !doc.classList.contains("has-loader") || !loader) {
       doc.classList.remove("has-loader");
-      if (!skip) heroTl.play();
+      if (!skip) heroIn();
       return;
     }
-    var count = $("[data-loader-count]"), bar = $("[data-loader-bar]"), o = { v: 0 };
-    gsap.timeline()
-      .to(o, { v: 100, duration: 1.1, ease: "power2.inOut", onUpdate: function () { count.textContent = String(Math.round(o.v)).padStart(3, "0"); } })
-      .to(bar, { scaleX: 1, duration: 1.1, ease: "power2.inOut" }, 0)
-      .to(loader, { yPercent: -100, duration: 0.8, ease: "expo.inOut" }, "+=0.1")
-      .add(function () { heroTl.play(); }, "-=0.45")
-      .add(function () { doc.classList.remove("has-loader"); loader.style.transform = ""; });
+    if (lenis) lenis.stop();
+    window.scrollTo(0, 0);
+
+    var SKIP = ["pointerdown", "keydown", "wheel", "touchmove"];
+    var tl = null, started = false, skipped = false, revealed = false, built = [];
+    var eyebrow = $(".hero__content .eyebrow");
+
+    function add(cls, html) {
+      var el = document.createElement("div"); el.className = cls; el.innerHTML = html || "";
+      loader.appendChild(el); return el;
+    }
+    // a wireframe stand-in for a real element, sitting exactly on top of it
+    function wire(el, asText) {
+      var r = el.getBoundingClientRect(), w = add(asText ? "wire" : "wire wire--box");
+      if (asText) {
+        var cs = getComputedStyle(el);
+        ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight", "padding"].forEach(function (k) { w.style[k] = cs[k]; });
+        w.textContent = el.textContent;
+      } else w.style.borderRadius = getComputedStyle(el).borderRadius;
+      w.style.left = r.left + "px"; w.style.top = r.top + "px"; w.style.width = r.width + "px"; w.style.height = r.height + "px";
+      return { el: w, x: r.left, y: r.top, w: r.width, h: r.height };
+    }
+    function hand(name) {
+      return add("hand hand--" + name, '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 2l16 6-7 3-3 7z"/></svg><span><em>' + name + "</em></span>");
+    }
+    // drag a selection over box b: finished inside the frame, wireframe outside it
+    function drag(at, dur, who, b, paint) {
+      var f = add("sel", "<i></i><i></i><i></i><i></i><b></b>"), tag = f.lastChild, o = { p: 0 };
+      var ex = gsap.parseEase("power2.inOut"), ey = gsap.parseEase("power3.inOut");
+      function draw() {
+        var w = b.w * ex(o.p), h = b.h * ey(o.p);
+        f.style.transform = "translate(" + b.x + "px," + b.y + "px)";
+        f.style.width = w + "px"; f.style.height = h + "px";
+        tag.textContent = Math.round(w) + " × " + Math.round(h);
+        gsap.set(who, { x: b.x + w, y: b.y + h });
+        paint(w, h);
+      }
+      tl.to(who, { x: b.x, y: b.y, autoAlpha: 1, duration: 0.25, ease: "power2.inOut" }, at - 0.25)
+        .set(f, { visibility: "visible" }, at)
+        .to(o, { p: 1, duration: dur, ease: "none", onUpdate: draw }, at);
+      return { el: f, tag: tag };
+    }
+    // clip the real element to the frame, and its wireframe to everything else
+    function painter(el, b, wires) {
+      built.push(el);
+      el.style.clipPath = "inset(0 100% 100% 0)";
+      return function (w, h) {
+        var r = b.pad;
+        el.style.clipPath = "inset(" + -r + "px " + (b.w - r - w) + "px " + (b.h - r - h) + "px " + -r + "px)";
+        wires.forEach(function (k) {
+          var x = Math.max(0, b.x + w - k.x), y = Math.max(0, b.y + h - k.y);
+          k.el.style.clipPath = "polygon(evenodd, -9px -9px, 200% -9px, 200% 200%, -9px 200%, -9px -9px, -9px -9px, " + x + "px -9px, " + x + "px " + y + "px, -9px " + y + "px, -9px -9px)";
+        });
+      };
+    }
+    function grow(el, pad) {
+      var r = el.getBoundingClientRect();
+      return { x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2, pad: pad };
+    }
+
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      built.forEach(function (el) { el.style.clipPath = ""; });
+      doc.classList.remove("has-loader", "is-building");
+      if (lenis) lenis.start();
+      SKIP.forEach(function (ev) { window.removeEventListener(ev, hurry); });
+      window.removeEventListener("resize", bail);
+      gsap.fromTo([".hero__meta", ".nav", eyebrow], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8, ease: "power2.out", clearProps: "opacity,visibility" });
+    }
+    function hurry() { skipped = true; if (tl) tl.timeScale(5); else start(); }
+    function bail() { if (tl) tl.progress(1); } // the frames were measured for the old size
+
+    function start() {
+      if (started) return;
+      started = true;
+      var f = window.fieldIntro; // set by field.js once the WebGL map is ready
+      var design = hand("design"), code = hand("code");
+      gsap.set(design, { x: innerWidth * 0.9, y: innerHeight * 0.2 });
+      gsap.set(code, { x: innerWidth * 0.3, y: innerHeight * 0.95 });
+      tl = gsap.timeline({ id: "opener" });
+
+      // text side: name, line, buttons
+      var words = $$(".hero__word"), lede = $(".hero__lede"), ctas = $(".hero__ctas");
+      var jobs = words.map(function (w) { return [w, Math.max(6, parseFloat(getComputedStyle(w).fontSize) * 0.17), [wire(w, true)], 0.55]; });
+      jobs.push([lede, 6, [wire(lede)], 0.35], [ctas, 6, $$(".btn", ctas).map(function (b) { return wire(b); }), 0.35]);
+      var wires = jobs.reduce(function (all, j) { return all.concat(j[2]); }, []).map(function (k) { return k.el; });
+      tl.from(wires, { autoAlpha: 0, duration: 0.5, stagger: 0.08, ease: "power1.out" }, 0);
+      var at = 1.05;
+      jobs.forEach(function (j) {
+        var b = grow(j[0], j[1]);
+        var box = drag(at, j[3], code, b, painter(j[0], b, j[2]));
+        tl.to(box.el, { autoAlpha: 0, duration: 0.2 }, at + j[3] + 0.15);
+        at += j[3] + 0.22;
+      });
+      eyebrow.style.visibility = "hidden";
+      doc.classList.add("is-building");
+
+      var end = at + 0.1;
+      if (f) { // map side: wire globe → dots → payments land → it unfolds into the map
+        var g = f.box();
+        f.rect = { x: g.x, y: g.y, w: 0, h: 0 };
+        var globe = drag(1.0, 0.9, design, g, function (w, h) { f.rect.w = w; f.rect.h = h; });
+        globe.el.classList.add("sel--top");
+        tl.to(f, { wire: 1, duration: 0.9, ease: "power2.inOut" }, 0)
+          .to(f, { spin: 0, duration: 2.5, ease: "power2.out" }, 0)
+          .add(function () { f.rect = null; }, 1.95)
+          .to(f, { route: 1, duration: 0.7, ease: "power2.in" }, 1.95)
+          .add(function () { f.hit(); globe.tag.textContent = "✓ Paid"; }, 2.65)
+          .to(f, { wave: 1, duration: 1.7, ease: "power2.out" }, 2.65)
+          .to(globe.el, { autoAlpha: 0, duration: 0.3 }, 3.05)
+          .to(f, { globe: 0, duration: 1.5, ease: "power2.inOut" }, 3.05);
+      }
+      tl.to(design, { x: "+=120", y: "-=80", autoAlpha: 0, duration: 0.5, ease: "power2.in" }, 2.1)
+        .to(code, { x: "+=90", y: "+=60", autoAlpha: 0, duration: 0.4, ease: "power2.in" }, end - 0.1)
+        .add(reveal, end + 0.3)
+        .add(function () { if (f) f.done(); });
+      if (skipped) tl.timeScale(5);
+    }
+
+    SKIP.forEach(function (ev) { window.addEventListener(ev, hurry, { passive: true }); });
+    window.addEventListener("resize", bail);
+    // begin once the map and the fonts are in, but never wait longer than 2s
+    var mapReady = new Promise(function (ok) { window.fieldIntro ? ok() : window.addEventListener("field:ready", ok, { once: true }); });
+    Promise.all([mapReady, document.fonts ? document.fonts.ready : null]).then(start);
+    setTimeout(start, 2000);
   }
   finishLoader(false);
 

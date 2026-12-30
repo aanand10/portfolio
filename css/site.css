@@ -59,18 +59,31 @@ button { font: inherit; color: inherit; }
 }
 .skip-link:focus { top: 12px; }
 
-/* ---------- preloader (first visit only, CSS failsafe hides it) ---------- */
+/* ---------- opener (first visit only): the hero starts as a wireframe and gets built live.
+   site.js runs it; if that never happens, the failsafes show the page anyway ---------- */
 .loader { display: none; }
-.has-loader .loader {
-  position: fixed; inset: 0; z-index: 90; background: var(--ink);
-  display: flex; align-items: flex-end; padding: var(--pad);
-  animation: loader-failsafe 0.5s 3.5s forwards;
-}
-.loader__count { font-size: clamp(96px, 20vw, 260px); font-weight: 600; letter-spacing: -0.06em; line-height: 0.8; }
-.loader__pct { font-size: clamp(32px, 6vw, 80px); color: var(--signal); margin-left: 6px; }
-.loader__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
-.loader__bar span { display: block; height: 100%; width: 100%; background: var(--signal); transform-origin: left; transform: scaleX(0); }
+.has-loader .loader { display: block; position: fixed; inset: 0; z-index: 90; overflow: hidden; cursor: pointer; animation: loader-failsafe 0.5s 7.5s forwards; }
+.loader__skip { position: absolute; right: var(--pad); top: 28px; margin: 0; font-size: 11px; color: var(--muted); }
+.wire { position: absolute; margin: 0; white-space: nowrap; color: transparent; -webkit-text-stroke: 1px var(--signal); }
+.wire--box { border: 1px solid var(--signal); opacity: 0.6; }
+.sel { position: absolute; left: 0; top: 0; border: 1.5px solid var(--signal); visibility: hidden; }
+.sel i { position: absolute; width: 7px; height: 7px; background: var(--ink); border: 1.5px solid var(--signal); }
+.sel i:nth-child(1) { left: -4px; top: -4px; }
+.sel i:nth-child(2) { right: -4px; top: -4px; }
+.sel i:nth-child(3) { left: -4px; bottom: -4px; }
+.sel i:nth-child(4) { right: -4px; bottom: -4px; }
+.sel b { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 2px 6px; background: var(--signal); color: var(--ink); font: 500 11px/1.4 "JetBrains Mono", monospace; white-space: nowrap; }
+.sel--top b { top: auto; bottom: calc(100% + 8px); }
+.hand { position: absolute; left: 0; top: 0; visibility: hidden; color: var(--signal); }
+.hand--code { color: var(--bone); }
+.hand svg { display: block; width: 20px; height: 20px; }
+.hand span { position: absolute; left: 16px; top: 18px; padding: 2px 7px; border-radius: 2px 9px 9px 9px; background: currentColor; font: 500 11px/1.4 "JetBrains Mono", monospace; }
+.hand span em { color: var(--ink); font-style: normal; }
+.has-loader .nav, .has-loader .hero__content, .has-loader .hero__meta, .has-loader .marquee, .has-loader .pill { opacity: 0; animation: opener-failsafe 0.4s 7.5s forwards; }
+.has-loader.is-building .hero__content { opacity: 1; }
+.has-loader .hero__poster { opacity: 0; }
 @keyframes loader-failsafe { to { opacity: 0; visibility: hidden; } }
+@keyframes opener-failsafe { to { opacity: 1; } }
 
 /* ---------- buttons & links ---------- */
 .btn {
@@ -159,7 +172,7 @@ button { font: inherit; color: inherit; }
 .hero__field::after {
   content: ""; position: absolute; inset: auto 0 0 0; height: 45%; z-index: 1;
   background: linear-gradient(to bottom, rgba(11, 11, 10, 0), var(--ink));
-  pointer-events: none;
+  pointer-events: none; transition: opacity 0.9s;
 }
 /* simulated payment chips over the map */
 .pay-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.3s; }

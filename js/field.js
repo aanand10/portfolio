@@ -59,8 +59,8 @@ function drawPoster() {
   c.width = w * dpr; c.height = h * dpr;
   const ctx = c.getContext("2d");
   ctx.scale(dpr, dpr);
-  const pts = samplePoints(mobile ? 0.8 : 1.2);
   const mobile = w < 900;
+  const pts = samplePoints(mobile ? 0.8 : 1.2);
   const scale = (mobile ? 3.4 : 1.4) * w / 360; // px per degree
   const cx = w * (mobile ? 0.5 : 0.64) - (HOME.lon + 180) * scale;
   const cy = h * (mobile ? 0.4 : 0.37) - (90 - HOME.lat) * scale;
@@ -79,7 +79,19 @@ function drawPoster() {
 }
 
 /* ---------- WebGL field ---------- */
-const VERT = /* glsl */ `
+// Opener: the same points wrapped onto a globe. uGlobe 1 = globe, 0 = flat map.
+const GLOBE = /* glsl */ `
+  uniform float uGlobe, uSpin, uRad, uHomeLon;
+  uniform vec2 uCenter;
+  // map units → point on a unit sphere, turned so Bengaluru faces the viewer at uSpin 0
+  vec3 onSphere(vec2 m) {
+    float a = (m.x * 1.0471976) - uHomeLon + uSpin, b = m.y * 1.0471976;
+    vec3 s = vec3(cos(b) * sin(a), sin(b), cos(b) * cos(a));
+    float t = 0.22;
+    return vec3(s.x, s.y * cos(t) - s.z * sin(t), s.y * sin(t) + s.z * cos(t));
+  }`;
+const VERT = GLOBE + /* glsl */ `
+  uniform float uWave, uStep;
   uniform float uTime, uHover, uLift, uSize, uPR, uHit, uDim;
   uniform vec2 uMouse, uHome;
   attribute float aRand;
@@ -94,14 +106,36 @@ const VERT = /* glsl */ `
     float h = distance(p.xy, uHome);
     vHome = smoothstep(0.16 + uHit * 0.12, 0.0, h) * (0.35 + 0.35 * sin(uTime * 2.0 - h * 55.0) + uHit * 0.9);
     vAlpha = (0.2 + aRand * 0.26) * uDim + vGlow * 0.6 + vHome * 0.5;
+    float size = 1.0 + vGlow * 0.7;
+    if (uGlobe > 0.0) {
+      // flatten from Bengaluru outwards
+      float g = 1.0 - smoothstep(0.0, 1.0, (1.0 - uGlobe) * 1.6 - min(h * 0.2, 0.6));
+      vec3 s = onSphere(position.xy);
+      vec3 ball = vec3(uCenter + s.xy * uRad, s.z * uRad);
+      p = mix(p, ball, g);
+      p.z += sin(g * 3.14159) * uRad * 0.35;
+      // the globe uses every other row and column; the rest fade in as it unfolds
+      vec2 cell = floor(vec2(position.x * 60.0 + 180.0, 80.0 - position.y * 60.0) / uStep + 0.5);
+      float keep = (1.0 - step(0.5, mod(cell.x, 2.0))) * (1.0 - step(0.5, mod(cell.y, 2.0)));
+      float front = smoothstep(-0.05, 0.45, s.z);
+      float lit = mix(0.05, 0.85, front) * (0.55 + 0.45 * smoothstep(-0.9, 0.6, s.y - s.x * 0.6));
+      vHome *= mix(1.0, front, g);
+      vGlow *= 1.0 - g;
+      vAlpha = mix(vAlpha, lit * keep + vHome * 0.5 * keep, g);
+      size *= mix(1.0, 0.95, g);
+    }
+    float ring = smoothstep(0.2, 0.0, abs(h - uWave * 4.2)) * step(0.001, uWave) * (1.0 - uWave);
+    vHome += ring; vAlpha += ring * 0.7 * (vAlpha > 0.03 ? 1.0 : 0.0);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = uSize * uPR * (1.0 + vGlow * 0.7) / -mv.z;
+    gl_PointSize = uSize * uPR * size / -mv.z;
   }`;
 const FRAG = /* glsl */ `
   uniform vec3 uBone, uSignal;
+  uniform float uClip; uniform vec4 uRect; // opener: only draw inside the selection frame
   varying float vGlow, vAlpha, vHome;
   void main() {
+    if (uClip > 0.5 && (any(lessThan(gl_FragCoord.xy, uRect.xy)) || any(greaterThan(gl_FragCoord.xy, uRect.zw)))) discard;
     vec2 c = gl_PointCoord - 0.5;
     if (dot(c, c) > 0.25) discard;
     vec3 col = mix(uBone, uSignal, clamp(vGlow * 1.4 + vHome, 0.0, 1.0));
@@ -136,11 +170,15 @@ function startGL() {
   const uniforms = {
     uTime: { value: 0 }, uHover: { value: 0.4 }, uLift: { value: 0 }, uHit: { value: 0 }, uDim: { value: 1 },
     uSize: { value: 8 }, uPR: { value: 1 },
+    uGlobe: { value: 0 }, uSpin: { value: 0 }, uClip: { value: 0 }, uRect: { value: new THREE.Vector4() }, uWave: { value: 0 }, uRad: { value: 0.4 },
+    uStep: { value: small ? 0.8 : 0.7 }, uHomeLon: { value: THREE.MathUtils.degToRad(HOME.lon) }, uCenter: { value: new THREE.Vector2() },
     uMouse: { value: new THREE.Vector2(hx, hy) }, uHome: { value: new THREE.Vector2(hx, hy) },
     uBone: { value: new THREE.Color("#edece6") }, uSignal: { value: new THREE.Color("#ff5a1f") },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: false });
-  group.add(new THREE.Points(geo, mat));
+  const land3 = new THREE.Points(geo, mat);
+  land3.frustumCulled = false; // the shader moves points far from their buffer positions
+  group.add(land3);
 
   // journey path: Nashik → Navi Mumbai → Bengaluru, lifted slightly
   const pathPts = [];
@@ -171,6 +209,80 @@ function startGL() {
     transparent: true, depthWrite: false,
   });
   group.add(new THREE.Points(cityGeo, cityMat));
+
+  // opener state, driven by the timeline in site.js
+  let intro = null, routes = null, wires = null;
+  if (document.documentElement.classList.contains("has-loader")) {
+    const FROM = [[-0.13, 51.51], [55.27, 25.2], [103.82, 1.35], [114.17, 22.32], [28.05, -26.2]], STEPS = 48;
+    const v3 = (lo, la) => { const a = lo * Math.PI / 180, b = la * Math.PI / 180; return new THREE.Vector3(Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)); };
+    const end = v3(HOME.lon, HOME.lat), rp = [], rt = [];
+    for (const [lo, la] of FROM) {
+      const s = v3(lo, la), w = s.angleTo(end);
+      const at = (t) => {
+        const q = s.clone().multiplyScalar(Math.sin((1 - t) * w) / Math.sin(w)).addScaledVector(end, Math.sin(t * w) / Math.sin(w));
+        const [x, y] = toXY(Math.atan2(q.y, q.x) * 180 / Math.PI, Math.asin(Math.min(1, q.z)) * 180 / Math.PI);
+        rp.push(x, y, 1 + Math.sin(Math.PI * t) * w * 0.22); rt.push(t);
+      };
+      for (let k = 0; k < STEPS; k++) { at(k / STEPS); at((k + 1) / STEPS); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(rp), 3));
+    g.setAttribute("aT", new THREE.BufferAttribute(new Float32Array(rt), 1));
+    const { uGlobe, uSpin, uRad, uHomeLon, uCenter } = uniforms;
+    const uSignal = { value: new THREE.Color("#ff5a1f").convertLinearToSRGB() }; // same orange as the page
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uGlobe, uSpin, uRad, uHomeLon, uCenter, uSignal, uHead: { value: 0 } },
+      vertexShader: GLOBE + `attribute float aT; varying float vT, vZ;
+        void main() { vT = aT; vec3 s = onSphere(position.xy) * position.z; vZ = s.z;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(vec3(uCenter, 0.0) + s * uRad, 1.0); }`,
+      fragmentShader: `uniform float uHead, uGlobe; uniform vec3 uSignal; varying float vT, vZ;
+        void main() { if (vT > uHead) discard;
+          float a = (0.4 + 0.6 * smoothstep(uHead - 0.35, uHead, vT)) * smoothstep(-0.05, 0.15, vZ) * smoothstep(0.75, 1.0, uGlobe);
+          gl_FragColor = vec4(uSignal, a); }`,
+      transparent: true, depthWrite: false,
+    });
+    routes = new THREE.LineSegments(g, m); routes.frustumCulled = false;
+    group.add(routes);
+
+    // wireframe globe: a line every 15 degrees, cut away where the frame has passed
+    const wp = [], wt = [];
+    const seg = (a, b, c, d) => { wp.push(...toXY(a, b), 0, ...toXY(c, d), 0); wt.push((a + 180) / 360, (c + 180) / 360); };
+    for (let lo = -180; lo < 180; lo += 15) for (let la = -90; la < 90; la += 3) seg(lo, la, lo, la + 3);
+    for (let la = -75; la <= 75; la += 15) for (let lo = -180; lo < 180; lo += 3) seg(lo, la, lo + 3, la);
+    const wg = new THREE.BufferGeometry();
+    wg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(wp), 3));
+    wg.setAttribute("aT", new THREE.BufferAttribute(new Float32Array(wt), 1));
+    const wm = new THREE.ShaderMaterial({
+      uniforms: { uGlobe, uSpin, uRad, uHomeLon, uCenter, uSignal, uRect: uniforms.uRect, uHead: { value: 0 } },
+      vertexShader: GLOBE + `attribute float aT; varying float vT, vZ;
+        void main() { vT = aT; vec3 s = onSphere(position.xy); vZ = s.z;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(vec3(uCenter, 0.0) + s * uRad, 1.0); }`,
+      fragmentShader: `uniform float uHead; uniform vec3 uSignal; uniform vec4 uRect; varying float vT, vZ;
+        void main() {
+          if (vT > uHead || (all(greaterThan(gl_FragCoord.xy, uRect.xy)) && all(lessThan(gl_FragCoord.xy, uRect.zw)))) discard;
+          gl_FragColor = vec4(uSignal, mix(0.1, 0.75, smoothstep(-0.05, 0.3, vZ))); }`,
+      transparent: true, depthWrite: false,
+    });
+    wires = new THREE.LineSegments(wg, wm); wires.frustumCulled = false;
+    group.add(wires);
+    intro = {
+      wire: 0, rect: { x: 0, y: 0, w: 0, h: 0 }, spin: -3.2, route: 0, wave: 0, globe: 1,
+      // where the globe sits on screen, in CSS pixels
+      box() {
+        const h = host.clientHeight, px = h / (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+        const r = uniforms.uRad.value * px * 1.1, b = group.userData.base, c = uniforms.uCenter.value;
+        return { x: host.clientWidth / 2 + (b.x + c.x) * px - r, y: h / 2 - (b.y + c.y) * px - r, w: r * 2, h: r * 2 };
+      },
+      hit() { uniforms.uHit.value = 1; },
+      done() {
+        intro = null; uniforms.uGlobe.value = 0; uniforms.uWave.value = 0; uniforms.uClip.value = 0;
+        if (routes) { group.remove(routes); g.dispose(); m.dispose(); routes = null; group.remove(wires); wg.dispose(); wm.dispose(); wires = null; }
+        extras(true);
+      },
+    };
+  }
+  // the journey line and city markers belong to the flat map only
+  function extras(show) { group.children.forEach((c) => { if (c !== land3 && c !== routes && c !== wires) c.visible = show && !c.userData.idle; }); }
 
   // pointer → plane coords in the group's local space
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -228,6 +340,11 @@ function startGL() {
       uniforms.uDim.value = 1;
     }
     uniforms.uSize.value = (mobile ? 2.2 : 2.6) * camera.position.z;
+    const viewH = 2 * camera.position.z * tanH, viewW = viewH * camera.aspect;
+    // the opener's globe sits where the map will be, clear of the top bar
+    const room = mobile ? (dock.top - 96) / h : 0.62;
+    uniforms.uRad.value = Math.min(viewH * room * 0.42, viewW * 0.36);
+    uniforms.uCenter.value.set(hx, hy + (mobile ? -0.04 : viewH * 0.04));
     camera.updateProjectionMatrix();
   }
   let dock = { top: 0, ok: false };
@@ -287,7 +404,7 @@ function startGL() {
     g.setAttribute("aT", new THREE.BufferAttribute(ts, 1));
     const mt = new THREE.ShaderMaterial({ vertexShader: ARC_VERT, fragmentShader: ARC_FRAG, transparent: true, depthWrite: false,
       uniforms: { uHead: { value: -1 }, uSignal: uniforms.uSignal, uSize: uniforms.uSize, uPR: uniforms.uPR } });
-    const line = new THREE.Points(g, mt); line.visible = false; line.frustumCulled = false; group.add(line);
+    const line = new THREE.Points(g, mt); line.visible = false; line.userData.idle = true; line.frustumCulled = false; group.add(line);
     return { p, a, c, g, mt, line, start: 0, live: false, landed: false, chip: null };
   });
   // the travelling "packet" at the head of each arc
@@ -405,7 +522,17 @@ function startGL() {
     group.rotation.x = -prog * 0.95;
     group.position.set(b.x, b.y + prog * (mobile ? 0.15 : 0.35), -prog * 0.6);
     group.updateMatrixWorld();
-    stepPayments(dt);
+    if (intro) {
+      uniforms.uGlobe.value = Math.max(0.0001, intro.globe); uniforms.uSpin.value = intro.spin;
+      uniforms.uWave.value = intro.wave;
+      const r = intro.rect, pr = uniforms.uPR.value, H = host.clientHeight;
+      uniforms.uClip.value = r ? 1 : 0;
+      if (r) uniforms.uRect.value.set(r.x * pr, (H - r.y - r.h) * pr, (r.x + r.w) * pr, (H - r.y) * pr);
+      wires.material.uniforms.uHead.value = intro.wire;
+      wires.visible = !!r;
+      routes.material.uniforms.uHead.value = intro.route;
+      uniforms.uHit.value *= Math.exp(-dt * 1.6);
+    } else stepPayments(dt);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
@@ -435,6 +562,7 @@ function startGL() {
   window.addEventListener("pagehide", dispose, { once: true });
 
   host.classList.add("is-live");
+  if (intro) { extras(false); window.fieldIntro = intro; }
   schedule();
 }
 
@@ -448,3 +576,4 @@ if (host && RINGS && RINGS.length) {
   }
   try { ok ? startGL() : drawPoster(); } catch (e) { console.warn("[field] falling back to static map", e); drawPoster(); }
 }
+window.dispatchEvent(new Event("field:ready"));

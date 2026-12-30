@@ -80,13 +80,14 @@
 }
   </script>
 
-  <!-- Flip no-js before first paint; show the short preloader only on a first visit with motion allowed. -->
+  <!-- Flip no-js before first paint; play the opener on a first visit with motion allowed (add ?intro to the URL to replay it). -->
   <script>
     (function (d) {
       var c = d.documentElement.classList;
       c.replace("no-js", "js");
       try {
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("as-seen")) c.add("has-loader");
+        var again = /[?&]intro\b/.test(location.search);
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash && (again || !sessionStorage.getItem("as-seen"))) c.add("has-loader");
       } catch (e) { }
     })(document);
   </script>
@@ -121,8 +122,7 @@
   <a href="#main" class="skip-link">Skip to content</a>
 
   <div class="loader" aria-hidden="true">
-    <span class="loader__count" data-loader-count>000</span><span class="loader__pct">%</span>
-    <div class="loader__bar"><span data-loader-bar></span></div>
+    <p class="loader__skip mono">Skip intro</p>
   </div>
 
   <header class="nav">
