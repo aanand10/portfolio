@@ -78,26 +78,34 @@
         x.font = "600 27px " + SANS; x.letterSpacing = "-0.5px"; x.textAlign = "left"; x.textBaseline = "middle"; x.fillStyle = INK; x.fillText("Paid", -12, 1.5); x.restore();
       }
 
+      function word(o) {
+        x.font = o.font; x.letterSpacing = o.ls; x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = BONE; x.fillText(o.t, pad, base);
+      }
+
       function draw() {
         x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
         x.fillStyle = INK; x.fillRect(0, 0, W, H);
         var i = Math.min(3, Math.floor(s.i + 0.001)), o = set[i], r = o.r;
         var px = mix(pad + r, o.x, s.x), py = base - r;
 
-        if (s.x > 0) { // the word exists only behind the dot
+        if (s.x > 0 && !s.z) { // the word exists only behind the dot
           x.save(); x.beginPath(); x.rect(0, 0, s.x >= 1 ? W : px, H); x.clip();
-          x.font = o.font; x.letterSpacing = o.ls; x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = BONE; x.fillText(o.t, pad, base); x.restore();
+          word(o); x.restore();
         }
         if (s.hop < 1) {
           r = mix(7, r, s.hop); px = mix(W / 2, px, s.hop); py = mix(H / 2, py, s.hop) - Math.sin(Math.PI * s.hop) * H * 0.16;
         }
         squash = mix(squash, Math.min(0.9, Math.abs(px - last) / (r * 5)), 0.6); last = px;
 
-        if (s.z > 0) { // the full stop takes over, then opens
-          var go = ease(part(s.z, 0, 0.55)), cx = mix(px, target.x, go), cy = mix(py, target.y, go);
-          ball(px, py, r); x.globalAlpha = part(s.z, 0, 0.14);
-          x.fillStyle = SIGNAL; x.beginPath(); x.arc(cx, cy, r * Math.pow(far * 1.1 / r, part(s.z, 0, 0.55)), 0, TAU); x.fill(); x.globalAlpha = 1;
-          var q = part(s.z, 0.45, 1), hole = far * 1.15 * q * q * q;
+        if (s.z > 0) { // push in on the full stop: the letters and the dot grow together, as one picture
+          var t = part(s.z, 0, 0.6), k = Math.pow(far * 1.1 / r, Math.pow(t, 1.7)), go = ease(t), cx = mix(px, target.x, go), cy = mix(py, target.y, go);
+          if (t < 1) {
+            x.save(); x.translate(cx, cy); x.scale(k, k); x.translate(-px, -py); word(o); x.restore();
+            ball(cx, cy, r * k);
+          }
+          // the ball's shading melts into plain orange as it gets close
+          x.globalAlpha = ease(part(t, 0.15, 0.7)); x.fillStyle = SIGNAL; x.beginPath(); x.arc(cx, cy, r * k, 0, TAU); x.fill(); x.globalAlpha = 1;
+          var q = part(s.z, 0.5, 1), hole = far * 1.15 * q * q * q;
           if (q > 0) {
             x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(cx, cy, hole, 0, TAU); x.fill(); x.globalCompositeOperation = "source-over";
             x.strokeStyle = SIGNAL; x.globalAlpha = 1 - q; [0.78, 0.6].forEach(function (k, n) { x.lineWidth = hole * (0.07 - n * 0.04); x.beginPath(); x.arc(cx, cy, hole * k, 0, TAU); x.stroke(); });
@@ -124,10 +132,10 @@
         t += 1.34;
       });
       t += 0.22;
-      tl.to(s, { z: 1, duration: 1.15, ease: "none" }, t)
-        .add(function () { loader.classList.add("is-orange"); }, t + 0.46)
-        .add(function () { loader.classList.remove("is-orange"); land(); if (window.fieldHome) window.fieldHome.pulse(); }, t + 0.85)
-        .add(finish, t + 1.15);
+      tl.to(s, { z: 1, duration: 1.55, ease: "none" }, t)
+        .add(function () { loader.classList.add("is-orange"); }, t + 0.78)
+        .add(function () { loader.classList.remove("is-orange"); land(); if (window.fieldHome) window.fieldHome.pulse(); }, t + 1.17)
+        .add(finish, t + 1.55);
       draw();
       if (skipped) tl.timeScale(5);
     }

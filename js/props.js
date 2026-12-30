@@ -189,7 +189,7 @@ export function createProps(px) {
   }
 
   // the ball never changes, so keep one picture of it; then warm up every shader
-  const ballPic = canvas(512, 512, () => { }); render(-1, 0, 0, 0); ballPic.getContext("2d").drawImage(renderer.domElement, 0, 0, 512, 512);
+  const ballPic = canvas(1024, 1024, () => { }); render(-1, 0, 0, 0); ballPic.getContext("2d").drawImage(renderer.domElement, 0, 0, 1024, 1024);
   [0, 1, 2].forEach((i) => render(i, 1, 0.5, 0.1));
 
   return {
