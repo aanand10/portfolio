@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; }
    If that never runs, the failsafes show the page anyway ---------- */
 .loader { display: none; }
 .has-loader .loader { display: block; position: fixed; inset: 0; z-index: 90; overflow: hidden; cursor: pointer; background: var(--ink); animation: loader-failsafe 0.5s 9s forwards; }
-.has-loader .loader.is-on { background: none; }
+.has-loader .loader.is-on { background: none; animation: none; }
 .loader__view { position: absolute; inset: 0; width: 100%; height: 100%; }
 .loader__dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--signal); animation: loader-wait 0.8s ease-in-out infinite alternate; }
 .is-on .loader__dot { display: none; }
